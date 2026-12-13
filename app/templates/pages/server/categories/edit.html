@@ -1,0 +1,133 @@
+
+{% extends 'layouts/server_base.html' %}
+
+{% block title %}Edit Category{% endblock %}
+
+{% block body %}
+
+<h1>Edit Category</h1>
+
+<a href="{{ url_for('categories.get_categories') }}">
+    Back to Categories
+</a>
+
+<hr>
+
+<p>Category Code: {{ category.category_code }}</p>
+<p>Current Slug: {{ category.category_slug }}</p>
+
+<form method="POST"
+    enctype="multipart/form-data"
+    action="{{ url_for('categories.edit_category', category_id=category.id) }}">
+
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label for="name">Category Name</label><br>
+
+    <input type="text"
+           id="name"
+           name="name"
+           value="{{ request.form.get('name', category.name) }}"
+           required>
+
+    <br><br>
+
+    <label for="description">Description</label><br>
+
+    <textarea id="description"
+              name="description"
+              rows="4">{{ request.form.get('description', category.description or '') }}</textarea>
+
+    <br><br>
+
+    <!-- Current Image -->
+    <label>Current Image</label><br><br>
+
+    {% if category.image_url %}
+
+        <img src="{{ category.image_url }}"
+            alt="{{ category.name }}"
+            width="200">
+
+    {% else %}
+
+        <p>No image available.</p>
+
+    {% endif %}
+
+    <br><br>
+
+    <!-- Upload Replacement Image -->
+    <label for="image">Upload New Image</label><br>
+
+    <input type="file"
+        id="image"
+        name="image"
+        accept="image/jpeg,image/png,image/webp">
+
+    <br><br>
+
+    <img id="imagePreview"
+        alt="New Image Preview"
+        width="200"
+        hidden>
+
+    <br><br>
+
+    <!-- Existing Image URL -->
+    <label for="image_url">Or use another image URL</label><br>
+
+    <input type="url"
+        id="image_url"
+        name="image_url"
+        value="{{ request.form.get('image_url', '') }}">
+
+    <br><br>
+
+    <!-- Remove Image -->
+    {% if category.image_url %}
+
+        <label>
+            <input type="checkbox" name="remove_image">
+            Remove current image
+        </label>
+
+    {% endif %}
+
+    <p>
+        Leave the image fields empty to retain the current image.
+    </p>
+
+    <br><br>
+
+    <label for="status">Status</label><br>
+
+    {% set status = request.form.get('status', category.status) %}
+
+    <select id="status" name="status">
+
+        <option value="active"
+            {% if status == 'active' %}selected{% endif %}>
+            Active
+        </option>
+
+        <option value="inactive"
+            {% if status == 'inactive' %}selected{% endif %}>
+            Inactive
+        </option>
+
+    </select>
+
+    <br><br>
+
+    <button type="submit">Update Category</button>
+
+    <a href="{{ url_for('categories.get_categories') }}">
+        Cancel
+    </a>
+
+</form>
+
+<script src="{{ url_for('static', filename='js/server/categories.js') }}" defer></script>
+
+{% endblock %}

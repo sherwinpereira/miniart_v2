@@ -1,0 +1,134 @@
+{% extends 'layouts/server_base.html' %}
+
+{% block title %}Product Details{% endblock %}
+
+{% block body %}
+
+<h1>{{ product.name }}</h1>
+
+<a href="{{ url_for('products.index') }}">
+    Back to Products
+</a>
+
+{% if not product.is_deleted %}
+
+    <a href="{{ url_for('products.edit', product_id=product.id) }}">
+        Edit Product
+    </a>
+
+{% endif %}
+
+<!-- Product images -->
+<h2>Product Images</h2>
+
+{% if product.images %}
+
+    <div class="product-images">
+
+        {% for image in product.images %}
+
+            <div>
+
+                <a href="{{ image.image_url }}"
+                   target="_blank"
+                   rel="noopener noreferrer">
+
+                    <img
+                        src="{{ image.image_url }}"
+                        alt="{{ product.name }} - Image {{ loop.index }}"
+                        width="200"
+                        loading="lazy"
+                    >
+
+                </a>
+
+                {% if loop.first %}
+                    <p>Primary Image</p>
+                {% endif %}
+
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+{% else %}
+
+    <p>No images available.</p>
+
+{% endif %}
+
+<!-- Product information -->
+<h2>Product Information</h2>
+
+<p><strong>Product Code:</strong> {{ product.product_code }}</p>
+
+<p><strong>Name:</strong> {{ product.name }}</p>
+
+<p><strong>Slug:</strong> {{ product.product_slug }}</p>
+
+<p>
+    <strong>Category:</strong>
+
+    {% if category %}
+        {{ category.name }}
+        ({{ category.status|capitalize }})
+    {% else %}
+        Category unavailable
+    {% endif %}
+</p>
+
+<p>
+    <strong>Description:</strong>
+    {{ product.description or 'No description provided.' }}
+</p>
+
+<p><strong>Original Price:</strong> ₹{{ product.price }}</p>
+
+{% if product.has_discount %}
+
+    <p>
+        <strong>Discounted Price:</strong>
+        ₹{{ product.discount_price }}
+    </p>
+
+    <p>
+        <strong>Discount:</strong>
+        {{ product.discount_percentage }}%
+    </p>
+
+{% endif %}
+
+<p>
+    <strong>Selling Price:</strong>
+    ₹{{ product.selling_price }}
+</p>
+
+<p>
+    <strong>Featured:</strong>
+    {{ 'Yes' if product.is_featured else 'No' }}
+</p>
+
+<p>
+    <strong>Status:</strong>
+    {{ product.status|capitalize }}
+</p>
+
+<!-- Audit information -->
+<h2>Audit Information</h2>
+
+<p><strong>Created By:</strong> {{ product.created_by }}</p>
+
+<p>
+    <strong>Created At:</strong>
+    {{ product.created_at.strftime('%d %b %Y, %H:%M') }} UTC
+</p>
+
+<p><strong>Updated By:</strong> {{ product.updated_by }}</p>
+
+<p>
+    <strong>Updated At:</strong>
+    {{ product.updated_at.strftime('%d %b %Y, %H:%M') }} UTC
+</p>
+
+{% endblock %}

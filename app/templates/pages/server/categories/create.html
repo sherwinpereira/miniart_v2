@@ -1,0 +1,99 @@
+
+{% extends 'layouts/server_base.html' %}
+
+{% block title %}Create Category{% endblock %}
+
+{% block body %}
+
+<h1>Create Category</h1>
+
+<a href="{{ url_for('categories.get_categories') }}">
+    Back to Categories
+</a>
+
+<hr>
+
+<form method="POST"
+    enctype="multipart/form-data"
+    action="{{ url_for('categories.create_category') }}">
+
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label for="name">Category Name</label><br>
+
+    <input type="text"
+           id="name"
+           name="name"
+           value="{{ request.form.get('name', '') }}"
+           required>
+
+    <br><br>
+
+    <label for="description">Description</label><br>
+
+    <textarea id="description"
+              name="description"
+              rows="4">{{ request.form.get('description', '') }}</textarea>
+
+    <br><br>
+
+    <!-- Upload Image -->
+    <label for="image">Upload Image</label><br>
+
+    <input type="file"
+        id="image"
+        name="image"
+        accept="image/jpeg,image/png,image/webp">
+
+    <br><br>
+
+    <img id="imagePreview"
+        alt="Image Preview"
+        width="200"
+        hidden>
+
+    <br><br>
+
+    <!-- Existing Image URL -->
+    <label for="image_url">Or use an existing image URL</label><br>
+
+    <input type="url"
+           id="image_url"
+           name="image_url"
+           value="{{ request.form.get('image_url', '') }}">
+
+    <br><br>
+
+    <label for="status">Status</label><br>
+
+    <select id="status" name="status">
+
+        <option value="active"
+            {% if request.form.get('status', 'active') == 'active' %}
+                selected
+            {% endif %}>
+            Active
+        </option>
+
+        <option value="inactive"
+            {% if request.form.get('status') == 'inactive' %}
+                selected
+            {% endif %}>
+            Inactive
+        </option>
+
+    </select>
+
+    <br><br>
+
+    <button type="submit">Create Category</button>
+
+    <a href="{{ url_for('categories.get_categories') }}">
+        Cancel
+    </a>
+
+</form>
+
+<script src="{{ url_for('static', filename='js/server/categories.js') }}" defer></script>
+
+{% endblock %}

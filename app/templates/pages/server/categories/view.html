@@ -1,0 +1,140 @@
+
+{% extends 'layouts/server_base.html' %}
+
+{% block title %}Category Details{% endblock %}
+
+{% block body %}
+
+<h1>Category Details</h1>
+
+{% if category.status == 'deleted' %}
+
+    <a href="{{ url_for('categories.get_deleted_categories') }}">
+        Back to Deleted Categories
+    </a>
+
+{% else %}
+
+    <a href="{{ url_for('categories.get_categories') }}">
+        Back to Categories
+    </a>
+
+{% endif %}
+
+<hr>
+
+<!-- Category Image -->
+<h2>Category Image</h2>
+
+{% if category.image_url %}
+
+    <img src="{{ category.image_url }}"
+         alt="{{ category.name }}"
+         width="250"
+         height="250"
+         style="object-fit: contain;">
+
+{% else %}
+
+    <p>No image available.</p>
+
+{% endif %}
+
+<hr>
+
+<p><strong>Object ID:</strong> {{ category.id }}</p>
+
+<p><strong>Category Code:</strong> {{ category.category_code }}</p>
+
+<p><strong>Name:</strong> {{ category.name }}</p>
+
+<p><strong>Slug:</strong> {{ category.category_slug }}</p>
+
+<p><strong>Description:</strong> {{ category.description or '-' }}</p>
+
+<p>
+    <strong>Image URL:</strong>
+
+    {% if category.image_url %}
+
+        <a href="{{ category.image_url }}"
+           target="_blank"
+           rel="noopener noreferrer">
+            View Original Image
+        </a>
+
+    {% else %}
+
+        -
+
+    {% endif %}
+</p>
+
+<p>
+    <strong>Image Public ID:</strong>
+    {{ category.image_public_id or '-' }}
+</p>
+
+<p><strong>Status:</strong> {{ category.status }}</p>
+
+<hr>
+
+<h2>Audit Details</h2>
+
+<p><strong>Created By:</strong> {{ category.created_by }}</p>
+
+<p><strong>Updated By:</strong> {{ category.updated_by }}</p>
+
+<p><strong>Created At:</strong> {{ category.created_at }}</p>
+
+<p><strong>Updated At:</strong> {{ category.updated_at }}</p>
+
+<hr>
+
+{% if category.status != 'deleted' %}
+
+    <a href="{{ url_for(
+        'categories.edit_category',
+        category_id=category.id
+    ) }}">
+        Edit Category
+    </a>
+
+    {% if current_user.is_admin %}
+
+        <form method="POST"
+              class="delete-category-form"
+              action="{{ url_for(
+                  'categories.delete_category',
+                  category_id=category.id
+              ) }}">
+
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <button type="submit">Delete Category</button>
+
+        </form>
+
+    {% endif %}
+
+{% elif current_user.is_admin %}
+
+    <form method="POST"
+          class="restore-category-form"
+          action="{{ url_for(
+              'categories.restore_category',
+              category_id=category.id
+          ) }}">
+
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <button type="submit">Restore Category</button>
+
+    </form>
+
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/server/categories.js') }}"
+        defer></script>
+
+{% endblock %}

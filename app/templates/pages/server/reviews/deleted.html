@@ -1,0 +1,108 @@
+{% extends 'layouts/server_base.html' %}
+
+{% block title %}Deleted Reviews{% endblock %}
+
+{% block body %}
+
+<h1>Deleted Reviews</h1>
+
+<a href="{{ url_for('reviews.index') }}">
+    Back to Reviews
+</a>
+
+<p>Total Deleted Reviews: {{ reviews|length }}</p>
+
+{% if reviews %}
+
+<table>
+
+    <thead>
+        <tr>
+            <th>Review Code</th>
+            <th>Customer Name</th>
+            <th>Rating</th>
+            <th>Comment</th>
+            <th>Status</th>
+            <th>Deleted At</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        {% for review in reviews %}
+
+        <tr>
+
+            <td>{{ review.review_code }}</td>
+
+            <td>{{ review.customer_name }}</td>
+
+            <td>
+
+                <span
+                    class="review-stars"
+                    aria-label="{{ review.rating }} out of 5 stars"
+                >
+                    {{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}
+                </span>
+
+                ({{ review.rating }}/5)
+
+            </td>
+
+            <td>
+                {{ review.comment|truncate(100, true, '...') }}
+            </td>
+
+            <td>
+                {{ review.status|capitalize }}
+            </td>
+
+            <td>
+                {{ review.updated_at.strftime('%d %b %Y, %H:%M') }}
+                UTC
+            </td>
+
+            <td>
+
+                <a href="{{ url_for('reviews.view', review_id=review.id) }}">
+                    View
+                </a>
+
+                <form
+                    method="POST"
+                    action="{{ url_for('reviews.restore', review_id=review.id) }}"
+                    data-confirm="Restore this review as pending?"
+                    style="display: inline;"
+                >
+
+                    {% if csrf_token is defined %}
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% endif %}
+
+                    <button type="submit">
+                        Restore
+                    </button>
+
+                </form>
+
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+{% else %}
+
+    <p>No deleted reviews found.</p>
+
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/server/reviews.js') }}" defer></script>
+
+{% endblock %}

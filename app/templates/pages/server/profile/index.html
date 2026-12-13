@@ -1,0 +1,79 @@
+{% extends 'layouts/server_base.html' %}
+
+{% block title %}My Profile{% endblock %}
+
+{% block body %}
+
+<h1>My Profile</h1>
+
+<form method="POST"
+      action="{{ url_for('auth.profile') }}">
+
+    <!-- CSRF Protection -->
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <div>
+        <label for="full_name">Full Name</label>
+
+        <input type="text"
+               id="full_name"
+               name="full_name"
+               value="{{ current_user.full_name }}"
+               autocomplete="name"
+               required>
+    </div>
+
+    <div>
+        <label for="email">Email Address</label>
+
+        <input type="email"
+               id="email"
+               value="{{ current_user.email }}"
+               readonly>
+    </div>
+
+    <div>
+        <label for="role">Role</label>
+
+        <input type="text"
+               id="role"
+               value="{{ current_user.role | capitalize }}"
+               readonly>
+    </div>
+
+    <div>
+        <label for="status">Account Status</label>
+
+        <input type="text"
+               id="status"
+               value="{{ current_user.status | capitalize }}"
+               readonly>
+    </div>
+
+    <div>
+        <label>Member Since</label>
+
+        <p>
+            {{ current_user.created_at.strftime('%d-%m-%Y') }}
+        </p>
+    </div>
+
+    <button type="submit">Save Changes</button>
+
+    <a href="{{ url_for('dashboard.index') }}">
+        Cancel
+    </a>
+
+</form>
+
+<hr>
+
+<h2>Account Security</h2>
+
+<a href="{{ url_for('auth.change_password') }}">
+    Change Password
+</a>
+
+{% endblock %}

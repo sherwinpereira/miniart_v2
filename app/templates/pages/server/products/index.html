@@ -1,0 +1,181 @@
+{% extends 'layouts/server_base.html' %}
+
+{% block title %}Products{% endblock %}
+
+{% block body %}
+
+<h1>Products</h1>
+
+<div>
+    <a href="{{ url_for('products.create') }}">
+        Create Product
+    </a>
+
+    {% if current_user.is_admin %}
+
+        <a href="{{ url_for('products.deleted') }}">
+            Deleted Products
+        </a>
+
+    {% endif %}
+</div>
+
+<p>Total Products: {{ products|length }}</p>
+
+<!-- Product filters -->
+<div>
+    <input
+        type="search"
+        id="product-search"
+        placeholder="Search products..."
+    >
+
+    <select id="category-filter">
+        <option value="">All Categories</option>
+
+        {% for category in categories %}
+            <option value="{{ category.id }}">
+                {{ category.name }}
+            </option>
+        {% endfor %}
+    </select>
+
+    <select id="status-filter">
+        <option value="">All Statuses</option>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+    </select>
+
+    <select id="featured-filter">
+        <option value="">All Products</option>
+        <option value="true">Featured</option>
+        <option value="false">Not Featured</option>
+    </select>
+</div>
+
+{% if products %}
+
+<table id="products-table">
+
+    <thead>
+        <tr>
+            <th>Image</th>
+            <th>Product Code</th>
+            <th>Name</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Discounted Price</th>
+            <th>Featured</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        {% for product in products %}
+
+        <tr
+            data-product-row
+            data-name="{{ product.name|lower }}"
+            data-code="{{ product.product_code|lower }}"
+            data-category="{{ product.category_id }}"
+            data-status="{{ product.status }}"
+            data-featured="{{ 'true' if product.is_featured else 'false' }}"
+        >
+
+            <td>
+                {% if product.primary_image %}
+                    <img
+                        src="{{ product.primary_image }}"
+                        alt="{{ product.name }}"
+                        width="80"
+                        loading="lazy"
+                    >
+                {% else %}
+                    No Image
+                {% endif %}
+            </td>
+
+            <td>{{ product.product_code }}</td>
+
+            <td>{{ product.name }}</td>
+
+            <td>
+                {% for category in categories %}
+                    {% if category.id == product.category_id|string %}
+                        {{ category.name }}
+                    {% endif %}
+                {% endfor %}
+            </td>
+
+            <td>₹{{ product.price }}</td>
+
+            <td>
+                {% if product.has_discount %}
+                    ₹{{ product.discount_price }}
+                {% else %}
+                    —
+                {% endif %}
+            </td>
+
+            <td>
+                {{ 'Yes' if product.is_featured else 'No' }}
+            </td>
+
+            <td>{{ product.status|capitalize }}</td>
+
+            <td>
+
+                <a href="{{ url_for('products.view', product_id=product.id) }}">
+                    View
+                </a>
+
+                <a href="{{ url_for('products.edit', product_id=product.id) }}">
+                    Edit
+                </a>
+
+                {% if current_user.is_admin %}
+
+                    <form
+                        method="POST"
+                        action="{{ url_for('products.delete', product_id=product.id) }}"
+                        data-confirm="Are you sure you want to delete this product?"
+                        style="display: inline;"
+                    >
+
+                        {% if csrf_token is defined %}
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        {% endif %}
+
+                        <button type="submit">
+                            Delete
+                        </button>
+
+                    </form>
+
+                {% endif %}
+
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+<p id="no-filter-results" hidden>
+    No products match the selected filters.
+</p>
+
+{% else %}
+
+    <p>No products found.</p>
+
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/server/products.js') }}" defer></script>
+
+{% endblock %}

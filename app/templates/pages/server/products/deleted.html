@@ -1,0 +1,104 @@
+{% extends 'layouts/server_base.html' %}
+
+{% block title %}Deleted Products{% endblock %}
+
+{% block body %}
+
+<h1>Deleted Products</h1>
+
+<a href="{{ url_for('products.index') }}">
+    Back to Products
+</a>
+
+<p>Total Deleted Products: {{ products|length }}</p>
+
+{% if products %}
+
+<table>
+
+    <thead>
+        <tr>
+            <th>Image</th>
+            <th>Product Code</th>
+            <th>Name</th>
+            <th>Price</th>
+            <th>Status</th>
+            <th>Deleted At</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        {% for product in products %}
+
+        <tr>
+
+            <td>
+                {% if product.primary_image %}
+
+                    <img
+                        src="{{ product.primary_image }}"
+                        alt="{{ product.name }}"
+                        width="80"
+                    >
+
+                {% else %}
+                    No Image
+                {% endif %}
+            </td>
+
+            <td>{{ product.product_code }}</td>
+
+            <td>{{ product.name }}</td>
+
+            <td>₹{{ product.price }}</td>
+
+            <td>{{ product.status|capitalize }}</td>
+
+            <td>
+                {{ product.updated_at.strftime('%d %b %Y, %H:%M') }} UTC
+            </td>
+
+            <td>
+
+                <a href="{{ url_for('products.view', product_id=product.id) }}">
+                    View
+                </a>
+
+                <form
+                    method="POST"
+                    action="{{ url_for('products.restore', product_id=product.id) }}"
+                    data-confirm="Restore this product as inactive?"
+                    style="display: inline;"
+                >
+
+                    {% if csrf_token is defined %}
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% endif %}
+
+                    <button type="submit">
+                        Restore
+                    </button>
+
+                </form>
+
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+{% else %}
+
+    <p>No deleted products found.</p>
+
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/server/products.js') }}" defer></script>
+
+{% endblock %}

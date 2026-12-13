@@ -1,0 +1,79 @@
+{% extends 'layouts/server_base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block body %}
+
+<h1>Welcome {{ current_user.full_name }}</h1>
+<p>Email: {{ current_user.email }}</p>
+<p>Role: {{ current_user.role }}</p>
+
+{% if current_user.is_admin %}
+
+    <h2>Admin Dashboard</h2>
+
+    <br>
+
+    <a href="{{ url_for('auth.manage_users') }}">
+        Manage Users
+    </a>
+
+    <br><br>
+
+    <a href="{{ url_for('auth.register') }}">
+        Register Operator
+    </a>
+
+{% elif current_user.is_operator %}
+
+    <h2>Operator Dashboard</h2>
+
+{% endif %}
+
+<hr>
+
+<a href="{{ url_for('auth.profile') }}">
+    My Profile
+</a>
+
+<br><br>
+
+<a href="{{ url_for('auth.change_password') }}">
+    Change Password
+</a>
+
+<br><br>
+
+<hr>
+
+<h2>Management</h2>
+
+<a href="{{ url_for('categories.get_categories') }}">
+    Manage Categories
+</a>
+
+<br><br>
+
+<a href="{{ url_for('products.index') }}">
+    Manage Products
+</a>
+
+<br><br>
+
+<a href="{{ url_for('customized_products.index') }}">
+    Manage Customized Products
+</a>
+
+<br><br>
+
+<a href="{{ url_for('reviews.index') }}">
+    Check Reviews
+</a>
+
+<!-- Logout button -->
+<form method="POST" action="{{ url_for('auth.logout') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit">Logout</button>
+</form>
+
+{% endblock %}

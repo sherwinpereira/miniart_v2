@@ -1,0 +1,126 @@
+{% extends 'layouts/server_base.html' %}
+
+{% block title %}Customized Product Details{% endblock %}
+
+{% block body %}
+
+<h1>{{ customized_product.name }}</h1>
+
+<a href="{{ url_for('customized_products.index') }}">
+    Back to Customized Products
+</a>
+
+{% if not customized_product.is_deleted %}
+
+    <a href="{{ url_for(
+        'customized_products.edit',
+        customized_product_id=customized_product.id
+    ) }}">
+        Edit Customized Product
+    </a>
+
+{% elif current_user.is_admin %}
+
+    <a href="{{ url_for('customized_products.deleted') }}">
+        Back to Deleted Customized Products
+    </a>
+
+{% endif %}
+
+<!-- Customized product images -->
+<h2>Customized Product Images</h2>
+
+{% if customized_product.images %}
+
+    <div class="product-images">
+
+        {% for image in customized_product.images %}
+
+            <div>
+
+                <a href="{{ image.image_url }}"
+                   target="_blank"
+                   rel="noopener noreferrer">
+
+                    <img
+                        src="{{ image.image_url }}"
+                        alt="{{ customized_product.name }} - Image {{ loop.index }}"
+                        width="200"
+                        loading="lazy"
+                    >
+
+                </a>
+
+                {% if loop.first %}
+                    <p>Primary Image</p>
+                {% endif %}
+
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+{% else %}
+
+    <p>No images available.</p>
+
+{% endif %}
+
+<!-- Customized product information -->
+<h2>Customized Product Information</h2>
+
+<p>
+    <strong>Customized Product Code:</strong>
+    {{ customized_product.customized_product_code }}
+</p>
+
+<p>
+    <strong>Name:</strong>
+    {{ customized_product.name }}
+</p>
+
+<p>
+    <strong>Slug:</strong>
+    {{ customized_product.customized_product_slug }}
+</p>
+
+<p>
+    <strong>Description:</strong>
+    {{ customized_product.description or 'No description provided.' }}
+</p>
+
+<p>
+    <strong>Featured:</strong>
+    {{ 'Yes' if customized_product.is_featured else 'No' }}
+</p>
+
+<p>
+    <strong>Status:</strong>
+    {{ customized_product.status|capitalize }}
+</p>
+
+<!-- Audit information -->
+<h2>Audit Information</h2>
+
+<p>
+    <strong>Created By:</strong>
+    {{ customized_product.created_by }}
+</p>
+
+<p>
+    <strong>Created At:</strong>
+    {{ customized_product.created_at.strftime('%d %b %Y, %H:%M') }} UTC
+</p>
+
+<p>
+    <strong>Updated By:</strong>
+    {{ customized_product.updated_by }}
+</p>
+
+<p>
+    <strong>Updated At:</strong>
+    {{ customized_product.updated_at.strftime('%d %b %Y, %H:%M') }} UTC
+</p>
+
+{% endblock %}

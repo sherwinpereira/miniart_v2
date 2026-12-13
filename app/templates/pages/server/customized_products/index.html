@@ -1,0 +1,166 @@
+{% extends 'layouts/server_base.html' %}
+
+{% block title %}Customized Products{% endblock %}
+
+{% block body %}
+
+<h1>Customized Products</h1>
+
+<div>
+    <a href="{{ url_for('customized_products.create') }}">
+        Create Customized Product
+    </a>
+
+    {% if current_user.is_admin %}
+
+        <a href="{{ url_for('customized_products.deleted') }}">
+            Deleted Customized Products
+        </a>
+
+    {% endif %}
+</div>
+
+<p>Total Customized Products: {{ customized_products|length }}</p>
+
+<!-- Customized product filters -->
+<div>
+    <input
+        type="search"
+        id="customized-product-search"
+        placeholder="Search customized products..."
+    >
+
+    <select id="status-filter">
+        <option value="">All Statuses</option>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+    </select>
+
+    <select id="featured-filter">
+        <option value="">All Customized Products</option>
+        <option value="true">Featured</option>
+        <option value="false">Not Featured</option>
+    </select>
+</div>
+
+{% if customized_products %}
+
+<table id="customized-products-table">
+
+    <thead>
+        <tr>
+            <th>Image</th>
+            <th>Customized Product Code</th>
+            <th>Name</th>
+            <th>Featured</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        {% for customized_product in customized_products %}
+
+        <tr
+            data-customized-product-row
+            data-name="{{ customized_product.name|lower }}"
+            data-code="{{ customized_product.customized_product_code|lower }}"
+            data-status="{{ customized_product.status }}"
+            data-featured="{{ 'true' if customized_product.is_featured else 'false' }}"
+        >
+
+            <td>
+                {% if customized_product.primary_image %}
+
+                    <img
+                        src="{{ customized_product.primary_image }}"
+                        alt="{{ customized_product.name }}"
+                        width="80"
+                        loading="lazy"
+                    >
+
+                {% else %}
+
+                    No Image
+
+                {% endif %}
+            </td>
+
+            <td>
+                {{ customized_product.customized_product_code }}
+            </td>
+
+            <td>{{ customized_product.name }}</td>
+
+            <td>
+                {{ 'Yes' if customized_product.is_featured else 'No' }}
+            </td>
+
+            <td>
+                {{ customized_product.status|capitalize }}
+            </td>
+
+            <td>
+
+                <a href="{{ url_for(
+                    'customized_products.view',
+                    customized_product_id=customized_product.id
+                ) }}">
+                    View
+                </a>
+
+                <a href="{{ url_for(
+                    'customized_products.edit',
+                    customized_product_id=customized_product.id
+                ) }}">
+                    Edit
+                </a>
+
+                {% if current_user.is_admin %}
+
+                    <form
+                        method="POST"
+                        action="{{ url_for(
+                            'customized_products.delete',
+                            customized_product_id=customized_product.id
+                        ) }}"
+                        data-confirm="Are you sure you want to delete this customized product?"
+                        style="display: inline;"
+                    >
+
+                        {% if csrf_token is defined %}
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        {% endif %}
+
+                        <button type="submit">
+                            Delete
+                        </button>
+
+                    </form>
+
+                {% endif %}
+
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+<p id="no-filter-results" hidden>
+    No customized products match the selected filters.
+</p>
+
+{% else %}
+
+    <p>No customized products found.</p>
+
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/server/customized_products.js') }}" defer></script>
+
+{% endblock %}

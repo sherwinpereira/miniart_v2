@@ -1,0 +1,84 @@
+{% extends 'layouts/server_base.html' %}
+
+{% block title %}Deleted Users{% endblock %}
+
+{% block body %}
+
+<h1>Deleted Users</h1>
+
+<a href="{{ url_for('auth.manage_users') }}">
+    Back to Manage Users
+</a>
+
+<table border="1" cellpadding="10">
+
+    <thead>
+        <tr>
+            <th>Full Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Last Updated</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        {% for user in users %}
+
+        <tr>
+            <td>{{ user.full_name }}</td>
+            <td>{{ user.email }}</td>
+            <td>{{ user.role | capitalize }}</td>
+            <td>{{ user.status | capitalize }}</td>
+
+            <td>
+                {{ user.updated_at.strftime('%d-%m-%Y') }}
+            </td>
+
+            <td>
+
+                {% if user.is_operator %}
+
+                <form method="POST"
+                      action="{{ url_for(
+                          'auth.restore_user',
+                          user_id=user.id
+                      ) }}"
+                      onsubmit="return confirm(
+                          'Are you sure you want to restore this user?'
+                      );">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button type="submit">
+                        Restore
+                    </button>
+
+                </form>
+
+                {% else %}
+
+                    Protected Account
+
+                {% endif %}
+
+            </td>
+        </tr>
+
+        {% else %}
+
+        <tr>
+            <td colspan="6">No deleted users found.</td>
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+{% endblock %}

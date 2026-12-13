@@ -1,0 +1,158 @@
+
+{% extends 'layouts/server_base.html' %}
+
+{% block title %}Categories{% endblock %}
+
+{% block body %}
+
+<h1>Category Management</h1>
+
+<a href="{{ url_for('dashboard.index') }}">
+    Back to Dashboard
+</a>
+
+<br><br>
+
+<a href="{{ url_for('categories.create_category') }}">
+    Create Category
+</a>
+
+{% if current_user.is_admin %}
+
+    |
+
+    <a href="{{ url_for('categories.get_deleted_categories') }}">
+        View Deleted Categories
+    </a>
+
+{% endif %}
+
+<hr>
+
+<!-- Filter categories -->
+<form method="GET" action="{{ url_for('categories.get_categories') }}">
+
+    <label>Filter by Status:</label>
+
+    <select name="status">
+
+        <option value="">All Categories</option>
+
+        <option value="active"
+            {% if selected_status == 'active' %}selected{% endif %}>
+            Active
+        </option>
+
+        <option value="inactive"
+            {% if selected_status == 'inactive' %}selected{% endif %}>
+            Inactive
+        </option>
+
+    </select>
+
+    <button type="submit">Filter</button>
+
+</form>
+
+<br>
+
+<p>Total Categories: {{ categories | length }}</p>
+
+<table border="1" cellpadding="8">
+
+    <thead>
+        <tr>
+            <th>Image</th>
+            <th>Category Code</th>
+            <th>Name</th>
+            <th>Slug</th>
+            <th>Description</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        {% for category in categories %}
+
+        <tr>
+            <!-- Category Image -->
+            <td>
+                {% if category.image_url %}
+
+                    <img src="{{ category.image_url }}"
+                        alt="{{ category.name }}"
+                        width="80"
+                        height="80"
+                        style="object-fit: cover;"
+                        loading="lazy">
+
+                {% else %}
+
+                    No Image
+
+                {% endif %}
+            </td>
+
+            <td>{{ category.category_code }}</td>
+            <td>{{ category.name }}</td>
+            <td>{{ category.category_slug }}</td>
+            <td>{{ category.description or '-' }}</td>
+            <td>{{ category.status }}</td>
+
+            <td>
+
+                <a href="{{ url_for(
+                    'categories.get_category',
+                    category_id=category.id
+                ) }}">
+                    View
+                </a>
+
+                |
+
+                <a href="{{ url_for(
+                    'categories.edit_category',
+                    category_id=category.id
+                ) }}">
+                    Edit
+                </a>
+
+                {% if current_user.is_admin %}
+
+                    <form method="POST"
+                          class="delete-category-form"
+                          action="{{ url_for(
+                              'categories.delete_category',
+                              category_id=category.id
+                          ) }}">
+
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <button type="submit">Delete</button>
+
+                    </form>
+
+                {% endif %}
+
+            </td>
+
+        </tr>
+
+        {% else %}
+
+        <tr>
+            <td colspan="7">No categories found.</td>
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+<script src="{{ url_for('static', filename='js/server/categories.js') }}"
+        defer></script>
+
+{% endblock %}

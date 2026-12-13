@@ -1,0 +1,101 @@
+{% extends 'layouts/server_base.html' %}
+
+{% block title %}Deleted Customized Products{% endblock %}
+
+{% block body %}
+
+<h1>Deleted Customized Products</h1>
+
+<a href="{{ url_for('customized_products.index') }}">
+    Back to Customized Products
+</a>
+
+<p>Total Deleted Customized Products: {{ customized_products|length }}</p>
+
+{% if customized_products %}
+
+<table>
+
+    <thead>
+        <tr>
+            <th>Image</th>
+            <th>Customized Product Code</th>
+            <th>Name</th>
+            <th>Status</th>
+            <th>Deleted At</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        {% for customized_product in customized_products %}
+
+        <tr>
+
+            <td>
+                {% if customized_product.primary_image %}
+
+                    <img
+                        src="{{ customized_product.primary_image }}"
+                        alt="{{ customized_product.name }}"
+                        width="80"
+                    >
+
+                {% else %}
+                    No Image
+                {% endif %}
+            </td>
+
+            <td>{{ customized_product.customized_product_code }}</td>
+
+            <td>{{ customized_product.name }}</td>
+
+            <td>{{ customized_product.status|capitalize }}</td>
+
+            <td>
+                {{ customized_product.updated_at.strftime('%d %b %Y, %H:%M') }} UTC
+            </td>
+
+            <td>
+
+                <a href="{{ url_for('customized_products.view', customized_product_id=customized_product.id) }}">
+                    View
+                </a>
+
+                <form
+                    method="POST"
+                    action="{{ url_for('customized_products.restore', customized_product_id=customized_product.id) }}"
+                    data-confirm="Restore this customized product as inactive?"
+                    style="display: inline;"
+                >
+
+                    {% if csrf_token is defined %}
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% endif %}
+
+                    <button type="submit">
+                        Restore
+                    </button>
+
+                </form>
+
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+{% else %}
+
+    <p>No deleted customized products found.</p>
+
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/server/customized_products.js') }}" defer></script>
+
+{% endblock %}

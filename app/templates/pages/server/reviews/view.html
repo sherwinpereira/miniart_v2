@@ -1,0 +1,211 @@
+{% extends 'layouts/server_base.html' %}
+
+{% block title %}Review Details{% endblock %}
+
+{% block body %}
+
+<h1>Review Details</h1>
+
+{% if review.is_deleted %}
+
+    <a href="{{ url_for('reviews.deleted') }}">
+        Back to Deleted Reviews
+    </a>
+
+{% else %}
+
+    <a href="{{ url_for('reviews.index') }}">
+        Back to Reviews
+    </a>
+
+{% endif %}
+
+<!-- Review information -->
+<h2>Review Information</h2>
+
+<p>
+    <strong>Review Code:</strong>
+    {{ review.review_code }}
+</p>
+
+<p>
+    <strong>Customer Name:</strong>
+    {{ review.customer_name }}
+</p>
+
+<p>
+    <strong>Rating:</strong>
+
+    <span
+        class="review-stars"
+        aria-label="{{ review.rating }} out of 5 stars"
+    >
+        {{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}
+    </span>
+
+    ({{ review.rating }}/5)
+</p>
+
+<p>
+    <strong>Status:</strong>
+    {{ review.status|capitalize }}
+</p>
+
+<p>
+    <strong>Publicly Visible:</strong>
+    {{ 'Yes' if review.is_published else 'No' }}
+</p>
+
+<!-- Customer comment -->
+<h2>Customer Comment</h2>
+
+<p style="white-space: pre-wrap;">{{ review.comment }}</p>
+
+<!-- Review moderation -->
+<h2>Moderation Actions</h2>
+
+{% if review.is_deleted %}
+
+    {% if current_user.is_admin %}
+
+        <form
+            method="POST"
+            action="{{ url_for('reviews.restore', review_id=review.id) }}"
+            data-confirm="Restore this review as pending?"
+            style="display: inline;"
+        >
+
+            {% if csrf_token is defined %}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% endif %}
+
+            <button type="submit">
+                Restore Review
+            </button>
+
+        </form>
+
+    {% endif %}
+
+{% else %}
+
+    <!-- Publish or republish review -->
+    {% if review.is_pending or review.is_hidden %}
+
+        <form
+            method="POST"
+            action="{{ url_for('reviews.publish', review_id=review.id) }}"
+            data-confirm="Are you sure you want to publish this review?"
+            style="display: inline;"
+        >
+
+            {% if csrf_token is defined %}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% endif %}
+
+            <button type="submit">
+
+                {% if review.is_hidden %}
+                    Republish Review
+                {% else %}
+                    Publish Review
+                {% endif %}
+
+            </button>
+
+        </form>
+
+    {% endif %}
+
+    <!-- Hide review -->
+    {% if review.is_pending or review.is_published %}
+
+        <form
+            method="POST"
+            action="{{ url_for('reviews.hide', review_id=review.id) }}"
+            data-confirm="Are you sure you want to hide this review?"
+            style="display: inline;"
+        >
+
+            {% if csrf_token is defined %}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% endif %}
+
+            <button type="submit">
+                Hide Review
+            </button>
+
+        </form>
+
+    {% endif %}
+
+    <!-- Delete review (Admin only) -->
+    {% if current_user.is_admin %}
+
+        <form
+            method="POST"
+            action="{{ url_for('reviews.delete', review_id=review.id) }}"
+            data-confirm="Are you sure you want to delete this review?"
+            style="display: inline;"
+        >
+
+            {% if csrf_token is defined %}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% endif %}
+
+            <button type="submit">
+                Delete Review
+            </button>
+
+        </form>
+
+    {% endif %}
+
+{% endif %}
+
+<!-- Approval information -->
+<h2>Approval Information</h2>
+
+<p>
+    <strong>Approved By:</strong>
+    {{ review.approved_by or 'Not approved' }}
+</p>
+
+<p>
+    <strong>Approved At:</strong>
+
+    {% if review.approved_at %}
+
+        {{ review.approved_at.strftime('%d %b %Y, %H:%M') }}
+        UTC
+
+    {% else %}
+
+        Not approved
+
+    {% endif %}
+</p>
+
+<!-- Audit information -->
+<h2>Audit Information</h2>
+
+<p>
+    <strong>Submitted At:</strong>
+    {{ review.created_at.strftime('%d %b %Y, %H:%M') }}
+    UTC
+</p>
+
+<p>
+    <strong>Updated By:</strong>
+    {{ review.updated_by or 'Not modified' }}
+</p>
+
+<p>
+    <strong>Updated At:</strong>
+    {{ review.updated_at.strftime('%d %b %Y, %H:%M') }}
+    UTC
+</p>
+
+<script src="{{ url_for('static', filename='js/server/reviews.js') }}" defer></script>
+
+{% endblock %}

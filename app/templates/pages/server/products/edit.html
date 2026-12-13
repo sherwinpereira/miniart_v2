@@ -1,0 +1,21 @@
+{% extends 'layouts/server_base.html' %}
+
+{% block title %}Edit Product{% endblock %}
+
+{% block body %}
+
+<h1>Edit Product</h1>
+
+<p>Product Code: {{ product.product_code }}</p>
+
+<p>Product Slug: {{ product.product_slug }}</p>
+
+<a href="{{ url_for('products.index') }}">
+    Back to Products
+</a>
+
+{% include 'pages/server/products/_form.html' %}
+
+<script src="{{ url_for('static', filename='js/server/products.js') }}" defer></script>
+
+{% endblock %}

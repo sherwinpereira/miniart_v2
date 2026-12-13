@@ -1,0 +1,84 @@
+
+{% extends 'layouts/server_base.html' %}
+
+{% block title %}Deleted Categories{% endblock %}
+
+{% block body %}
+
+<h1>Deleted Categories</h1>
+
+<a href="{{ url_for('categories.get_categories') }}">
+    Back to Categories
+</a>
+
+<hr>
+
+<p>Total Deleted Categories: {{ categories | length }}</p>
+
+<table border="1" cellpadding="8">
+
+    <thead>
+        <tr>
+            <th>Category Code</th>
+            <th>Name</th>
+            <th>Slug</th>
+            <th>Status</th>
+            <th>Deleted At</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        {% for category in categories %}
+
+        <tr>
+
+            <td>{{ category.category_code }}</td>
+            <td>{{ category.name }}</td>
+            <td>{{ category.category_slug }}</td>
+            <td>{{ category.status }}</td>
+            <td>{{ category.updated_at }}</td>
+
+            <td>
+
+                <a href="{{ url_for(
+                    'categories.get_category',
+                    category_id=category.id
+                ) }}">
+                    View
+                </a>
+
+                <form method="POST"
+                      class="restore-category-form"
+                      action="{{ url_for(
+                          'categories.restore_category',
+                          category_id=category.id
+                      ) }}">
+
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <button type="submit">Restore</button>
+
+                </form>
+
+            </td>
+
+        </tr>
+
+        {% else %}
+
+        <tr>
+            <td colspan="6">No deleted categories found.</td>
+        </tr>
+
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+<script src="{{ url_for('static', filename='js/server/categories.js') }}"
+        defer></script>
+
+{% endblock %}

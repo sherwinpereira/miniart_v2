@@ -1,0 +1,19 @@
+{% extends 'layouts/server_base.html' %}
+
+{% block title %}Create Customized Product{% endblock %}
+
+{% block body %}
+
+<h1>Create Customized Product</h1>
+
+<a href="{{ url_for('customized_products.index') }}">
+    Back to Customized Products
+</a>
+
+{% set customized_product = none %}
+
+{% include 'pages/server/customized_products/_form.html' %}
+
+<script src="{{ url_for('static', filename='js/server/customized_products.js') }}" defer></script>
+
+{% endblock %}

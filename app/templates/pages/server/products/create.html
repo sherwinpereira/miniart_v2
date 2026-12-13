@@ -1,0 +1,30 @@
+{% extends 'layouts/server_base.html' %}
+
+{% block title %}Create Product{% endblock %}
+
+{% block body %}
+
+<h1>Create Product</h1>
+
+<a href="{{ url_for('products.index') }}">
+    Back to Products
+</a>
+
+{% if not categories %}
+
+    <p>
+        No active categories are available.
+        Create or activate a category before adding a product.
+    </p>
+
+{% else %}
+
+    {% set product = none %}
+
+    {% include 'pages/server/products/_form.html' %}
+
+    <script src="{{ url_for('static', filename='js/server/products.js') }}" defer></script>
+
+{% endif %}
+
+{% endblock %}
