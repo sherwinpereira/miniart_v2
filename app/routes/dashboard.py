@@ -2,33 +2,30 @@ from flask import Blueprint, render_template
 
 from ..models import Categories, CustomizedProducts, Products, Reviews
 from ..utils.decorators import active_user_required
+from ..utils.product_categories import category_ids_from_document
 
 
 dashboard = Blueprint("dashboard", __name__)
 
 
 def get_dashboard_data():
-    """Read catalogue and review statistics without loading every product."""
+    """Read only the fields needed for catalogue and review statistics."""
     statuses = ("active", "inactive")
-    # One aggregation supplies both the total and both chart datasets.
-    # Grouping by ObjectId also avoids conflating categories with similar names.
-    grouped = Products.collection().aggregate([
-        {"$match": {"status": {"$in": list(statuses)}}},
-        {"$group": {
-            "_id": {"category_id": "$category_id", "status": "$status"},
-            "count": {"$sum": 1},
-        }},
-    ])
+    # One record counts once in the KPI; each membership counts in its category.
+    # Project only category references/status rather than heavy product/image data.
+    products = Products.collection().find(
+        {"status": {"$in": list(statuses)}},
+        {"status": 1, "category_id": 1, "category_ids": 1}
+    )
 
     product_counts = {status: 0 for status in statuses}
     category_counts = {}
-    for row in grouped:
-        category_id = row["_id"].get("category_id")
-        status = row["_id"]["status"]
-        count = row["count"]
-        product_counts[status] += count
-        counts = category_counts.setdefault(category_id, {"active": 0, "inactive": 0})
-        counts[status] += count
+    for product in products:
+        status = product["status"]
+        product_counts[status] += 1
+        for category_id in category_ids_from_document(product) or [None]:
+            counts = category_counts.setdefault(category_id, {"active": 0, "inactive": 0})
+            counts[status] += 1
 
     # Include empty, non-deleted categories and keep orphan/deleted-category
     # products accounted for instead of silently dropping them from the chart.

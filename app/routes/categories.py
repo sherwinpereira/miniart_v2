@@ -19,6 +19,7 @@ from ..utils.decorators import admin_required, active_user_required
 
 from ..models import Categories, Products
 from ..utils.audit_utils import get_audit_users, to_ist
+from ..utils.product_categories import category_ids_from_document, category_membership_query
 
 
 categories = Blueprint("categories", __name__)
@@ -46,13 +47,17 @@ def get_product_counts(category_list):
     ids = [ObjectId(category.id) for category in category_list]
     if not ids:
         return {}
-    return {
-        str(row["_id"]): row["count"]
-        for row in Products.collection().aggregate([
-            {"$match": {"category_id": {"$in": ids}, "status": {"$ne": "deleted"}}},
-            {"$group": {"_id": "$category_id", "count": {"$sum": 1}}}
-        ])
-    }
+    wanted = set(ids)
+    counts = {str(category_id): 0 for category_id in ids}
+    products = Products.collection().find(
+        {**category_membership_query(ids), "status": {"$ne": "deleted"}},
+        {"category_id": 1, "category_ids": 1}
+    )
+    for product in products:
+        for category_id in category_ids_from_document(product):
+            if category_id in wanted:
+                counts[str(category_id)] += 1
+    return counts
 
 
 # ----- Routes -----

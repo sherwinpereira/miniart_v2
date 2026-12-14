@@ -1,0 +1,156 @@
+{% macro enquiry(label, message, classes="button button-sage") -%}
+  {% set target = whatsapp_url(message) %}
+  {% if target %}
+    <a class="{{ classes }}" href="{{ target }}" target="_blank" rel="noopener noreferrer">{{ label }}</a>
+  {% else %}
+    <button type="button" class="{{ classes }}" data-enquiry-message="{{ message }}">{{ label }}</button>
+  {% endif %}
+{%- endmacro %}
+
+{% macro image(src, alt, extra="") -%}
+  {% if src and safe_https(src) %}
+    <img class="photo {{ extra }}" src="{{ src }}" alt="{{ alt }}" loading="lazy" decoding="async">
+  {% else %}
+    <div class="photo photo-placeholder {{ extra }}" role="img" aria-label="{{ alt }} — image unavailable">Image coming soon</div>
+  {% endif %}
+{%- endmacro %}
+
+{% macro category_cards(categories, counts) -%}
+  <div class="category-grid">
+    {% for category in categories %}
+    <a class="category-card" href="{{ url_for('client.store', category_slug=category.category_slug) }}">
+      {{ image(category.image_url, category.name) }}
+      <div class="category-title"><h3>{{ category.name }}</h3><span>{{ counts.get(category.id, 0) }} {{ 'item' if counts.get(category.id, 0) == 1 else 'items' }}</span></div>
+    </a>
+    {% else %}
+    <div class="empty"><h3>New creations coming soon</h3><p>Explore our customized creations or get in touch.</p><a class="button button-outline" href="{{ url_for('client.customized') }}">Customized creations</a></div>
+    {% endfor %}
+  </div>
+{%- endmacro %}
+
+{% macro price(product) -%}
+  <span class="product-price">{{ money(product.selling_price) }}{% if product.has_discount %} <s class="price-old">{{ money(product.price) }}</s>{% endif %}</span>
+  {% if product.has_discount %}<span class="discount-note">{{ product.discount_percentage }}% off</span>{% endif %}
+{%- endmacro %}
+
+{% macro product_card(product, category_map, custom=false) -%}
+  {% if custom %}{% set href = url_for('client.creation', creation_slug=product.customized_product_slug) %}
+  {% else %}{% set href = url_for('client.product', product_slug=product.product_slug) %}{% endif %}
+  <article class="product-card">
+    <a href="{{ href }}" tabindex="-1" aria-hidden="true">{{ image(product.primary_image, product.name) }}</a>
+    <div class="product-info">
+      <span class="category-name">{% if custom %}Customized creation{% else %}{% for cid in product.category_ids if cid|string in category_map %}{{ category_map[cid|string].name }}{% if not loop.last %} · {% endif %}{% endfor %}{% endif %}</span>
+      <a class="product-title" href="{{ href }}">{{ product.name }}</a>
+      {% if custom %}<span class="product-price">Price on enquiry</span>{% else %}{{ price(product) }}{% endif %}
+      <div class="product-meta"><a class="text-link" href="{{ href }}">View details</a></div>
+    </div>
+  </article>
+{%- endmacro %}
+
+{% macro stars(n) -%}
+  <span class="stars" aria-label="{{ n }} out of 5 stars">{{ '★' * n }}{{ '☆' * (5 - n) }}</span>
+{%- endmacro %}
+
+{% macro heading(title, description="") -%}
+  <section class="page-heading"><div class="container"><h1>{{ title }}</h1>{% if description %}<p>{{ description }}</p>{% endif %}</div></section>
+{%- endmacro %}
+
+{% macro editorial_cards(items, autoplay=false) -%}
+<div class="editorial-grid">
+    {% for item in items %}
+    <article class="editorial-card">
+        {# Support both new and existing image structures #}
+        {% set photos = item.get('images') or [
+            {
+                'src': item.get('image'),
+                'alt': item.get('alt')
+            }
+        ] %}
+        {# Collect valid images #}
+        {% set slides = namespace(items=[]) %}
+        {% for photo in photos %}
+            {% set src = media_url(photo.get('src')) %}
+            {% if src %}
+                {% set slides.items = slides.items + [
+                    {
+                        'url': src,
+                        'alt': photo.get('alt') or item.title
+                    }
+                ] %}
+            {% endif %}
+        {% endfor %}
+        {% if slides.items %}
+        <!-- Image carousel -->
+        <div class="editorial-carousel"
+             role="group"
+             aria-label="{{ item.title }} images"
+             data-autoplay="{{ 'true' if item.get('autoplay', autoplay) else 'false' }}"
+             data-visible="{{ 2 if item.get('visible') == 2 and slides.items|length > 1 else 1 }}">
+            <!-- Image track -->
+            <div class="editorial-carousel-track"
+                 tabindex="0"
+                 aria-label="Scrollable images">
+                {% for slide in slides.items %}
+                <div class="editorial-carousel-slide">
+                    <img
+                        class="photo"
+                        src="{{ slide.url }}"
+                        alt="{{ slide.alt }}"
+                        loading="lazy"
+                        decoding="async"
+                    >
+                </div>
+                {% endfor %}
+            </div>
+            <!-- Carousel controls -->
+            {% if slides.items|length > 1 %}
+            <div class="editorial-carousel-controls"
+                 data-carousel-controls
+                 hidden>
+                <button
+                    type="button"
+                    class="carousel-arrow"
+                    data-carousel-prev
+                    aria-label="Previous image">
+                    &#10094;
+                </button>
+                <div class="carousel-dots"
+                     data-carousel-dots
+                     role="group"
+                     aria-label="Choose image">
+                </div>
+                <button
+                    type="button"
+                    class="carousel-arrow"
+                    data-carousel-next
+                    aria-label="Next image">
+                    &#10095;
+                </button>
+                <button
+                    type="button"
+                    class="carousel-play"
+                    data-carousel-play
+                    hidden>
+                    Pause
+                </button>
+            </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="photo photo-placeholder">
+            Image coming soon
+        </div>
+        {% endif %}
+        <!-- Stationary content -->
+        <div class="editorial-card-copy">
+            <h3>{{ item.title }}</h3>
+            <p>{{ item.description }}</p>
+        </div>
+    </article>
+    {% else %}
+    <div class="empty">
+        <p>More updates coming soon.</p>
+    </div>
+    {% endfor %}
+</div>
+{%- endmacro %}

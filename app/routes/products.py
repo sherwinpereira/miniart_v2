@@ -52,16 +52,20 @@ def view(product_id):
     if product.is_deleted and not current_user.is_admin:
         abort(404)
 
-    category = Categories.get_by_id(
-        str(product.category_id)
-    )
+    category_map = {}
+    for category_id in product.category_ids:
+        category = Categories.get_by_id(
+            str(category_id), include_deleted=current_user.is_admin
+        )
+        if category:
+            category_map[category.id] = category
 
     audit_users = get_audit_users(product.created_by, product.updated_by)
 
     return render_template(
         "pages/server/products/view.html",
         product=product,
-        category=category,
+        category_map=category_map,
         created_by_user=audit_users.get(str(product.created_by)),
         updated_by_user=audit_users.get(str(product.updated_by)),
         to_ist=to_ist
@@ -82,7 +86,7 @@ def create():
 
             name = request.form.get("name", "").strip()
 
-            category_id = request.form.get("category_id")
+            category_ids = request.form.getlist("category_ids")
 
             description = request.form.get(
                 "description", ""
@@ -109,7 +113,7 @@ def create():
             if status not in ("active", "inactive"):
                 raise ValueError("Invalid product status.")
 
-            Products.validate_category(category_id)
+            Products.validate_categories(category_ids, require_active=True)
 
             Products.validate_prices(
                 price,
@@ -145,7 +149,7 @@ def create():
             # Create product
             product = Products.create(
                 product_code=product_code,
-                category_id=category_id,
+                category_ids=category_ids,
                 name=name,
                 description=description,
                 price=price,
@@ -200,16 +204,14 @@ def edit(product_id):
 
     categories = Categories.get_all(status="active")
 
-    # Include the currently assigned category even if inactive
-    current_category = Categories.get_by_id(
-        str(product.category_id)
-    )
-
-    if current_category and not any(
-        category.id == current_category.id
-        for category in categories
-    ):
-        categories.append(current_category)
+    # Keep currently assigned inactive categories available for retention or removal.
+    seen = {category.id for category in categories}
+    for category_id in product.category_ids:
+        if str(category_id) not in seen:
+            category = Categories.get_by_id(str(category_id))
+            if category:
+                categories.append(category)
+                seen.add(category.id)
 
     if request.method == "POST":
 
@@ -219,7 +221,7 @@ def edit(product_id):
 
             name = request.form.get("name", "").strip()
 
-            category_id = request.form.get("category_id")
+            category_ids = request.form.getlist("category_ids")
 
             description = request.form.get(
                 "description", ""
@@ -260,11 +262,11 @@ def edit(product_id):
                 discount_price
             )
 
-            if category_id != str(product.category_id):
-                Products.validate_category(category_id)
-
-            if status == "active" and not product.is_active:
-                Products.validate_category(category_id)
+            Products.validate_categories(
+                category_ids,
+                existing_ids=product.category_ids,
+                require_active=(status == "active")
+            )
 
             # Validate image removal requests
             existing_image_ids = {
@@ -331,7 +333,7 @@ def edit(product_id):
             updated_product = Products.update(
                 product_id=product_id,
                 updated_by=current_user.id,
-                category_id=category_id,
+                category_ids=category_ids,
                 name=name,
                 description=description,
                 price=price,

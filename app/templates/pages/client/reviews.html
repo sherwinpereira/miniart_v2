@@ -1,0 +1,54 @@
+{% extends 'layouts/client_base.html' %}
+{% from 'components/client/macros.html' import heading, stars with context %}
+{% block title %}Reviews{% endblock %}
+{% block body %}
+{{ heading('Reviews', 'A place to share your experience with MINIART and hear from our customers.') }}
+<section class="container store-body">
+  <!-- Write review stays above all published reviews, even with pagination. -->
+  <section class="review-form-section" id="write-review">
+    <div><h2>Share your experience</h2><p>We would love to hear about your experience with MINIART. Reviews are submitted for moderation before appearing publicly.</p></div>
+    <form class="contact-form" id="review-form" method="post" action="{{ url_for('client.reviews', _anchor='write-review') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
+      <div class="honeypot" aria-hidden="true"><label for="review-website">Leave this field empty</label><input id="review-website" name="website" tabindex="-1" autocomplete="off"></div>
+      <fieldset><legend>Your rating</legend>
+        <div class="rating-options">
+        {% for n in range(1,6) %}
+          <input type="radio" name="rating" id="rating-{{ n }}" value="{{ n }}" {% if n == 1 %}required{% endif %}{% if form.rating == n|string %} checked{% endif %}><label for="rating-{{ n }}">{{ n }} ★</label>
+        {% endfor %}
+        </div>
+      </fieldset>
+      <div class="field"><label for="review-name">Your name</label><input id="review-name" name="customer_name" maxlength="100" value="{{ form.customer_name }}" required placeholder="Full name" autocomplete="name"></div>
+      <div class="field"><label for="review-comment">Your review</label><textarea id="review-comment" name="comment" maxlength="1000" required placeholder="Tell us about your MINIART experience...">{{ form.comment }}</textarea></div>
+      <button type="submit" class="button button-sage">Submit review</button>
+      <p class="form-note">No customer account is required. Your name and review may be displayed publicly once approved.</p>
+    </form>
+  </section>
+  <h2 class="review-heading" id="customer-reviews">Customer reviews</h2>
+  <div class="review-layout">
+    <aside class="rating-panel" aria-label="Published review rating summary">
+      <div class="rating-big">{{ '%.1f'|format(summary.average_rating) if summary.total_reviews else '—' }}<span style="font-family:inherit;font-size:1.3rem"> / 5</span></div>
+      {% if summary.total_reviews %}{{ stars(summary.average_rating|round|int) }}{% endif %}
+      <p>Based on {{ summary.total_reviews }} {{ 'review' if summary.total_reviews == 1 else 'reviews' }}</p>
+      <div class="rating-bars">
+        {% for n in range(5,0,-1) %}
+          {% set count = summary.rating_distribution.get(n, 0) %}
+          <div class="rating-bar"><span>{{ n }}★</span><div class="rating-track" aria-label="{{ count }} reviews"><span class="rating-fill" style="width:{{ (count / summary.total_reviews * 100) if summary.total_reviews else 0 }}%"></span></div><span>{{ count }}</span></div>
+        {% endfor %}
+      </div>
+    </aside>
+    <div class="reviews-list">
+      {% for review in reviews %}
+      <article class="review-card">{{ stars(review.rating) }}<p>{{ review.comment }}</p><div class="review-meta"><strong>{{ review.customer_name }}</strong><span>{{ to_ist(review.created_at).strftime('%d %b %Y') }}</span></div></article>
+      {% else %}<div class="empty"><h3>Be the first to share your experience</h3><p>Approved reviews will appear here.</p><a class="text-link" href="#write-review">Write a review</a></div>{% endfor %}
+      {% if pages > 1 %}
+      <nav class="pagination" aria-label="Review pages">
+        {% if page > 1 %}<a href="{{ url_for('client.reviews', page=page-1, _anchor='customer-reviews') }}">Previous</a>{% endif %}
+        <span aria-current="page">Page {{ page }} of {{ pages }}</span>
+        {% if page < pages %}<a href="{{ url_for('client.reviews', page=page+1, _anchor='customer-reviews') }}">Next</a>{% endif %}
+      </nav>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -5,6 +5,7 @@ from pymongo.errors import DuplicateKeyError
 from slugify import slugify
 
 from .. import get_db
+from ..utils.product_categories import category_membership_query
 from .enums import STATUSES
 
 
@@ -254,7 +255,7 @@ class Categories:
 
         # Check for associated products
         product = get_db()["products"].find_one({
-            "category_id": category_id,
+            **category_membership_query([category_id]),
             "status": {"$ne": "deleted"}
         })
 

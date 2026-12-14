@@ -1,0 +1,38 @@
+{% extends 'layouts/client_base.html' %}
+{% from 'components/client/macros.html' import image, price, product_card, enquiry with context %}
+{% block title %}{{ item.name }}{% endblock %}
+{% block body %}
+<section class="container detail">
+  <div class="breadcrumb"><a href="{{ url_for('client.home') }}">Home</a><span>/</span>
+    {% if custom %}<a href="{{ url_for('client.customized') }}">Customized Creations</a>{% else %}<a href="{{ url_for('client.store') }}">Store</a><span>/</span><a href="{{ url_for('client.store', category_slug=category.category_slug) }}">{{ category.name }}</a>{% endif %}
+    <span>/</span><span>{{ item.name }}</span>
+  </div>
+  <div class="detail-grid">
+    <div class="detail-image-stack">
+      {% if item.primary_image and safe_https(item.primary_image) %}
+        <img id="main-product-image" class="photo" src="{{ item.primary_image }}" alt="{{ item.name }}">
+        {% if item.images|length > 1 %}
+        <div class="image-thumbs" aria-label="Product images">
+        {% for img in item.images if safe_https(img.image_url) %}
+          <button class="image-thumb" type="button" data-image="{{ img.image_url }}" aria-label="View image {{ loop.index }}" aria-pressed="{{ 'true' if loop.first else 'false' }}"><img src="{{ img.image_url }}" alt="" loading="lazy"></button>
+        {% endfor %}
+        </div>
+        {% endif %}
+      {% else %}{{ image(None, item.name) }}{% endif %}
+    </div>
+    <div class="detail-copy">
+      <h1>{{ item.name }}</h1>
+      {% if custom %}<span class="product-price">Price on enquiry</span>{% else %}{{ price(item) }}{% endif %}
+      <p class="product-description" style="white-space:pre-wrap">{{ item.description or 'Contact MINIART to learn more about this creation.' }}</p>
+      {{ enquiry('Enquire about a similar creation' if custom else 'Enquire on WhatsApp', message) }}
+      <p class="form-note">Discuss the final details, personalization, availability and timing directly with MINIART.</p>
+      <div class="detail-notes">
+        {% if not custom %}<div><strong>Categories</strong><span>{% for c in active_categories %}<a class="text-link" href="{{ url_for('client.store', category_slug=c.category_slug) }}">{{ c.name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</span></div>{% endif %}
+        <div><strong>Personalization</strong><span>Discuss preferences directly with MINIART.</span></div>
+        <div><strong>Order method</strong><span>WhatsApp enquiry and confirmation.</span></div>
+      </div>
+    </div>
+  </div>
+  {% if related %}<div class="detail-related"><h2>{{ 'More customized ideas' if custom else 'More from these categories' }}</h2><div class="{{ 'custom-grid' if custom else 'product-grid' }}">{% for p in related %}{{ product_card(p, category_map if not custom else {}, custom) }}{% endfor %}</div></div>{% endif %}
+</section>
+{% endblock %}

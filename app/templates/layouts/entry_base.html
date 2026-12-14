@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f7f6f2">
+    {% block extra_head %}{% endblock %}
+    <title>{% block title %}MINIART{% endblock %} | MINIART</title>
+    <link rel="icon" href="{{ url_for('static', filename='images/miniart-favicon.ico') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/shared/entry.css') }}">
+</head>
+<body class="entry-body {% block body_class %}{% endblock %}">
+    <a class="entry-skip-link" href="#main-content">Skip to content</a>
+    <header class="entry-header">
+        <div class="entry-header-inner">
+            <a class="entry-brand" href="{{ url_for('client.home') }}" aria-label="MINIART home">
+                <img src="{{ url_for('static', filename='images/miniart-logo.svg') }}" alt="" width="43" height="43">
+                <span>MINIART{% block brand_context %}{% endblock %}</span>
+            </a>
+            {% block header_action %}<a class="entry-header-link" href="{{ url_for('client.home') }}">View website <span aria-hidden="true">↗</span></a>{% endblock %}
+        </div>
+    </header>
+
+    <main id="main-content" tabindex="-1" class="entry-main">
+        {% block body %}{% endblock %}
+    </main>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

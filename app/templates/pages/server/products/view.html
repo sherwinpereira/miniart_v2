@@ -51,7 +51,13 @@
             <dl class="product-detail-data">
                 <div><dt>Name</dt><dd>{{ product.name }}</dd></div>
                 <div><dt>Product code</dt><dd>{{ product.product_code }}</dd></div>
-                <div><dt>Category</dt><dd>{% if category %}{{ category.name }}{% if category.status != 'active' %} ({{ category.status|capitalize }}){% endif %}{% else %}Unavailable{% endif %}</dd></div>
+                <div><dt>Categories</dt><dd><div class="product-category-tags">
+                    {% for category_id in product.category_ids %}
+                        {% set category = category_map.get(category_id|string) %}
+                        {% if category %}<span class="product-category-tag">{{ category.name }}{% if category.status != 'active' %} ({{ category.status|capitalize }}){% endif %}</span>
+                        {% else %}<span class="product-muted">Unavailable</span>{% endif %}
+                    {% else %}<span class="product-muted">Unavailable</span>{% endfor %}
+                </div></dd></div>
                 <div><dt>Slug</dt><dd>{{ product.product_slug }}</dd></div>
                 <div><dt>Status</dt><dd>{{ status_badge(product.status) }}</dd></div>
                 <div><dt>Featured</dt><dd>{{ 'Yes' if product.is_featured else 'No' }}</dd></div>

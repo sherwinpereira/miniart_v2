@@ -1,27 +1,32 @@
+{% from 'components/client/macros.html' import enquiry with context %}
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{% block title %}MiniArt{% endblock %}</title>
-
-    <!-- Tailwind CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#faf8f3">
+    <meta name="description" content="{% block description %}Explore MINIART's handcrafted gifts, keepsakes and customized creations.{% endblock %}">
+    <title>{% block title %}Home{% endblock %} | MINIART</title>
+    <link rel="icon" href="{{ url_for('static', filename='images/miniart-favicon.ico') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/client/base.css') }}">
+    {% block styles %}{% endblock %}
+    <script src="{{ url_for('static', filename='js/client/base.js') }}" defer></script>
+    {% block scripts %}{% endblock %}
 </head>
-
-<body>
-    {% include "components/flash_message.html" %}
-
-    <div>
-        <h1 class="text-3xl font-bold underline">
-            Home Page
-        </h1>
-
-        {% block body %}
-        {% endblock %}
+<body data-whatsapp-number="{{ whatsapp_number }}">
+    <a class="skip-link" href="#main">Skip to content</a>
+    {% include 'components/client/header.html' %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="container flash-panel" aria-live="polite">
+        {% for category, message in messages %}
+        <p class="{{ 'success-message' if category == 'success' else 'form-error' }}">{{ message }}</p>
+        {% endfor %}
     </div>
-
-    <!-- Project JS -->
-    <script src="{{ url_for('static', filename='js/shared/flash_message.js') }}"></script>
+    {% endif %}
+    {% endwith %}
+    <main id="main" tabindex="-1">{% block body %}{% endblock %}</main>
+    {% include 'components/client/footer.html' %}
+    {% include 'components/client/enquiry_dialog.html' %}
 </body>
 </html>

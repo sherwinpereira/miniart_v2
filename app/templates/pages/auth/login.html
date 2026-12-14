@@ -1,53 +1,55 @@
-<!DOCTYPE html>
-<html>
+{% extends 'layouts/entry_base.html' %}
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% block title %}Staff Sign In{% endblock %}
+{% block body_class %}login-page{% endblock %}
+{% block brand_context %}<small>Studio</small>{% endblock %}
+{% block extra_head %}
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Login</title>
+{% endblock %}
 
-    <!-- Tailwind CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-</head>
+{% block body %}
+<section class="entry-card login-card" aria-labelledby="login-heading">
+    <div class="login-heading">
+        <h1 id="login-heading">Staff sign in</h1>
+        <p>Enter your credentials to access the MINIART dashboard.</p>
+    </div>
 
-<body>
+    {% include 'components/entry/sign_in_messages.html' %}
+    <div id="login-message" class="entry-message entry-message--error login-message" role="alert" hidden></div>
+    <noscript><div class="entry-message entry-message--warning">JavaScript is required to sign in. Please enable it and reload this page.</div></noscript>
 
-    {% include "components/flash_message.html" %}
-
-    <form id="loginForm" method="POST">
-
+    <form id="loginForm" method="POST" action="{{ url_for('auth.login') }}" data-verify-url="{{ url_for('auth.verify_token') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-        <div>
-            <label for="email">Email</label>
-            <input type="email" id="email" name="email" autocomplete="username" required>
+        <div class="entry-field">
+            <label for="email">Email address</label>
+            <input type="email" id="email" name="email" autocomplete="username" placeholder="name@example.com" required>
         </div>
-
-        <div>
+        <div class="entry-field">
             <label for="password">Password</label>
-            <input type="password" id="password" name="password" autocomplete="current-password" required>
+            <div class="entry-password">
+                <input type="password" id="password" name="password" autocomplete="current-password" placeholder="Enter your password" required>
+                <button id="password-toggle" type="button" aria-label="Show password" aria-controls="password" aria-pressed="false">Show</button>
+            </div>
         </div>
-
-        <button type="submit" id="loginBtn">Login</button>
+        <button type="submit" id="loginBtn" class="entry-button entry-button--primary entry-sign-in" disabled>
+            <span class="entry-spinner" aria-hidden="true" hidden></span>
+            <span id="login-button-text">Sign in</span>
+        </button>
     </form>
 
-    <!-- Firebase Config -->
-    <script>
-        window.FIREBASE_CONFIG = {
-            apiKey: "{{ firebase_api_key }}",
-            authDomain: "{{ firebase_auth_domain }}"
-        };
-    </script>
+    <div class="login-help">
+        <p>Need help accessing your account?</p>
+        <span>Contact your administrator.</span>
+    </div>
+</section>
+{% endblock %}
 
-    <!-- Firebase SDK -->
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-
-    <!-- Project JS -->
-    <script src="{{ url_for('static', filename='js/auth/firebase.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/auth/firebase_auth.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/shared/flash_message.js') }}"></script>
-</body>
-
-</html>
+{% block extra_js %}
+<script>
+    window.FIREBASE_CONFIG = {{ {'apiKey': firebase_api_key, 'authDomain': firebase_auth_domain}|tojson }};
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js" defer></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js" defer></script>
+<script src="{{ url_for('static', filename='js/auth/firebase.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/auth/firebase_auth.js') }}" defer></script>
+{% endblock %}

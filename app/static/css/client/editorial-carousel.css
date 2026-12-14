@@ -1,0 +1,204 @@
+/* Editorial image carousel */
+
+.editorial-carousel {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+}
+
+
+/* Scrollable track */
+
+.editorial-carousel-track {
+    position: relative;
+    display: flex;
+    width: 100%;
+    overflow-x: auto;
+
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+
+.editorial-carousel-track::-webkit-scrollbar {
+    display: none;
+}
+
+
+/* Individual slide */
+
+.editorial-carousel-slide {
+    flex: 0 0 100%;
+    min-width: 0;
+    aspect-ratio: 7 / 5;
+
+    overflow: hidden;
+    scroll-snap-align: start;
+
+    background-color: var(--ivory);
+}
+
+.editorial-carousel-slide .photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+
+    aspect-ratio: auto;
+    object-fit: cover;
+    border-radius: 0;
+}
+
+
+/* Milestones — preserve complete certificates and images */
+
+#milestones .editorial-carousel-slide .photo {
+    object-fit: contain;
+    background-color: var(--ivory);
+}
+
+
+/* Activities — fill the image container */
+
+#activities .editorial-carousel-slide .photo {
+    object-fit: cover;
+}
+
+
+/* Carousel controls */
+
+.editorial-carousel-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 10px;
+
+    border-bottom: 1px solid var(--line);
+    background-color: var(--paper);
+}
+
+.editorial-carousel-controls[hidden],
+.carousel-play[hidden] {
+    display: none;
+}
+
+
+/* Navigation arrows */
+
+.carousel-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 32px;
+    height: 32px;
+
+    background-color: transparent;
+    color: var(--dark-sage);
+
+    border: 1px solid var(--line);
+    border-radius: 50%;
+
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.carousel-arrow:hover {
+    background-color: var(--sage-pale);
+}
+
+
+/* Navigation dots */
+
+.carousel-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.carousel-dot {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 24px;
+    padding: 0;
+
+    border: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+.carousel-dot::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+
+    background-color: #d0d4ca;
+    border-radius: 50%;
+}
+
+.carousel-dot.active::before {
+    background-color: var(--dark-sage);
+}
+
+
+/* Pause / Play */
+
+.carousel-play {
+    padding: 4px 8px;
+
+    background-color: transparent;
+    color: var(--dark-sage);
+
+    border: 1px solid var(--line);
+    border-radius: 5px;
+
+    font-size: 12px;
+    cursor: pointer;
+}
+
+
+/* Optional two-image desktop view */
+
+@media (min-width: 1041px) {
+
+    .editorial-carousel[data-visible="2"]
+    .editorial-carousel-track {
+        gap: 6px;
+    }
+
+    .editorial-carousel[data-visible="2"]
+    .editorial-carousel-slide {
+        flex-basis: calc((100% - 6px) / 2);
+    }
+}
+
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .editorial-carousel-track {
+        scroll-behavior: auto;
+    }
+}
+
+/* Hide previous, next and pause/play buttons */
+
+.editorial-carousel-controls .carousel-arrow,
+.editorial-carousel-controls .carousel-play {
+    display: none;
+}
+
+/* Minimal navigation dots */
+
+.editorial-carousel-controls {
+    justify-content: center;
+    padding: 5px 10px;
+    gap: 6px;
+    border-bottom: none;
+}

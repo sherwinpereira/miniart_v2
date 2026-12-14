@@ -20,8 +20,8 @@
             row.querySelector('.bar-count').textContent = String(count);
         });
         const total = counts.reduce((sum, count) => sum + count, 0);
-        const description = status === 'total' ? 'products' : status + ' products';
-        caption.textContent = total + ' ' + description + ' · deleted products excluded';
+        const description = status === 'total' ? 'category assignments' : status + ' product category assignments';
+        caption.textContent = total + ' ' + description + ' · products may be counted in multiple categories; deleted products excluded';
     }
     filter.addEventListener('change', updateChart);
     updateChart();

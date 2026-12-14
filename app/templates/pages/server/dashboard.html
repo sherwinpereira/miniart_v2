@@ -34,7 +34,7 @@
 <section class="charts-grid" aria-label="Catalogue analytics">
     <article class="panel chart-panel category-panel">
         <div class="chart-heading">
-            <div><h2>Products by category</h2><p>Catalogue distribution across categories</p></div>
+            <div><h2>Products by category</h2><p>Catalogue distribution across categories (a product can appear in more than one)</p></div>
             <div class="chart-filter">
                 <label for="category-status-filter" class="sr-only">Filter product status</label>
                 <select id="category-status-filter">
@@ -60,7 +60,7 @@
                 {% endfor %}
             </ul>
         </div>
-        <p class="chart-caption" id="category-chart-caption">{{ stats.total_products }} products · deleted products excluded</p>
+        <p class="chart-caption" id="category-chart-caption">{{ stats.category_breakdown|sum(attribute='total') }} category assignments · deleted products excluded</p>
         {% else %}
         <div class="empty-chart">{{ icon('layers') }}<p>No categories or products yet.</p><a href="{{ url_for('categories.create_category') }}">Create your first category</a></div>
         {% endif %}

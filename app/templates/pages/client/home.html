@@ -1,7 +1,52 @@
 {% extends 'layouts/client_base.html' %}
-
-{% block title %}Home - MiniArt{% endblock %}
-
+{% from 'components/client/macros.html' import category_cards, product_card with context %}
+{% block title %}Home{% endblock %}
 {% block body %}
-
+<section class="hero">
+  <div class="container hero-layout">
+    <div class="hero-copy">
+      <span class="eyebrow">Handcrafted gifts &amp; keepsakes</span>
+      <h1>Made by hand.<br><em>Made for you.</em></h1>
+      <p>Thoughtful handcrafted pieces and personalized creations for the little moments that mean the most.</p>
+      <div class="hero-actions">
+        <a class="button button-sage" href="{{ url_for('client.store') }}">Explore the store</a>
+        <a class="button button-outline" href="{{ url_for('client.customized') }}">Customized creations</a>
+      </div>
+    </div>
+    <div class="hero-image" role="img" aria-label="Illustrative collection of handmade floral art and gift packaging"></div>
+  </div>
+</section>
+<section class="section section-white"><div class="container">
+  <div class="section-title-row"><div><h2>Explore our store</h2><p>Explore the things we could make for you.</p></div><a class="text-link" href="{{ url_for('client.store') }}">View all categories</a></div>
+  {{ category_cards(categories, counts) }}
+</div></section>
+<section class="section"><div class="container">
+  <div class="section-title-row"><div><h2>Our Bestsellers</h2><p>Discover our most-loved handmade creations.</p></div><a class="text-link" href="{{ url_for('client.store') }}">Browse the store</a></div>
+  {% set bestseller_order = [
+      'purple-pipe-cleaner-bouquet',
+      'eternal-rose-bouquet-10-roses-5',
+      'customised-aesthetic-photo-frames-3',
+      'special-ronaldo-customized-phone-case'
+  ] %}
+  <div class="product-grid">
+    {% for slug in bestseller_order %}
+    {% for product in featured or latest %}{% if product.product_slug == slug %}{{ product_card(product, category_map) }}{% endif %}{% endfor %}
+    {% for product in featured_customized %}{% if product.customized_product_slug == slug %}{{ product_card(product, {}, true) }}{% endif %}{% endfor %}
+    {% endfor %}
+    {% if not featured and not featured_customized and not latest %}<div class="empty"><h3>Creations coming soon</h3><p>Explore our custom gallery or send an enquiry.</p></div>{% endif %}
+  </div>
+</div></section>
+<section class="section section-soft"><div class="container motto-grid">
+  <img class="photo" src="{{ url_for('static', filename='images/client/maker-detail.webp') }}" alt="Illustrative photograph of hands arranging flowers" loading="lazy">
+  <div class="motto-copy"><h2>Handmade with love and care.</h2><p>At MINIART, each creation begins with a thought. Choose from handcrafted pieces or share an idea of your own to create a keepsake that feels meaningful to you.</p><a class="text-link" href="{{ url_for('client.about') }}">Get to know MINIART</a></div>
+</div></section>
+<section class="section section-white"><div class="container">
+  <div class="section-title-row"><div><h2>How to order</h2><p>A simple conversation, from choosing a piece to confirming your request.</p></div></div>
+  <div class="order-grid">
+    <article class="order-step"><h3>Choose a creation</h3><p>Browse the store for a design you love or explore previous customized ideas.</p></article>
+    <article class="order-step"><h3>Start a conversation</h3><p>Send a WhatsApp enquiry with the product or the details of your custom idea.</p></article>
+    <article class="order-step"><h3>Confirm the details</h3><p>Discuss colours, personalization, pricing and availability with MINIART before confirming.</p></article>
+  </div>
+</div></section>
+{% include 'components/client/contact.html' %}
 {% endblock %}

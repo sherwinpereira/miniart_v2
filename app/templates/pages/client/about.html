@@ -1,0 +1,33 @@
+{% extends 'layouts/client_base.html' %}
+{% from 'components/client/macros.html' import heading, editorial_cards with context %}
+{% block title %}About & Contact{% endblock %}
+{% block styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/client/editorial-carousel.css') }}">{% endblock %}
+{% block body %}
+{{ heading('About MINIART', 'Handmade pieces, personal stories and a little care in every creation.') }}
+<section class="section">
+  <div class="container about-story">
+    <img class="photo" src="{{ url_for('static', filename='images/client/maker-detail.webp') }}" alt="Illustrative photograph of hands arranging dried flowers">
+    <div><h2>Handmade with love and care.</h2><p>MINIART is a handcrafted-items business offering both existing handmade pieces and customized creations based on customer requests. We believe a small, thoughtfully made gift can carry a personal meaning.</p><p>Our store is a place to explore possibilities, while customized creations give you the opportunity to share an idea of your own.</p></div>
+  </div>
+</section>
+<section class="section section-white" id="from-the-maker">
+  <div class="container editorial-message">
+    <h2>From the maker</h2>
+    {% for paragraph in maker_message %}<p>{{ paragraph }}</p>{% else %}<p>A personal message from the maker is coming soon.</p>{% endfor %}
+  </div>
+</section>
+<section class="section" id="milestones">
+  <div class="container">
+    <div class="section-title-row"><div><h2>Milestones</h2>{% if milestones %}<p>Meaningful moments in the MINIART journey.</p>{% endif %}</div></div>
+    {{ editorial_cards(milestones, autoplay=true) }}
+  </div>
+</section>
+<section class="section section-white" id="activities">
+  <div class="container">
+    <div class="section-title-row"><div><h2>Activities</h2>{% if activities %}<p>Discover our projects, events and creative experiences.</p>{% endif %}</div></div>
+    {{ editorial_cards(activities, autoplay=true) }}
+  </div>
+</section>
+{% include 'components/client/contact.html' %}
+{% block scripts %}{{ super() }}<script src="{{ url_for('static', filename='js/client/editorial-carousel.js') }}" defer></script>{% endblock %}
+{% endblock %}

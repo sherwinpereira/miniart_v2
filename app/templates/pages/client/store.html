@@ -1,0 +1,30 @@
+{% extends 'layouts/client_base.html' %}
+{% from 'components/client/macros.html' import heading, category_cards, product_card with context %}
+{% block title %}{{ selected.name if selected else 'Store' }}{% endblock %}
+{% block body %}
+{{ heading(selected.name if selected else 'The store', (selected.description or '') if selected else 'Explore handcrafted items, from keepsakes to thoughtful gifts.') }}
+<section class="container store-body">
+  {% if selected %}
+  <div class="breadcrumb"><a href="{{ url_for('client.home') }}">Home</a><span>/</span><a href="{{ url_for('client.store') }}">Store</a><span>/</span><span>{{ selected.name }}</span></div>
+  {% else %}
+  <div class="store-categories"><h2>Shop by category</h2>{{ category_cards(categories, counts) }}</div>
+  {% endif %}
+  <h2 class="review-heading">{{ selected.name ~ ' products' if selected else 'All creations' }}</h2>
+  <div class="store-tools">
+    <form class="catalogue-controls" action="{{ url_for('client.store', category_slug=selected.category_slug) if selected else url_for('client.store') }}" method="get">
+      <div class="field"><label for="product-search">Search products</label><input name="q" id="product-search" type="search" value="{{ query }}" placeholder="Search by name or category..." maxlength="120"></div>
+      <div class="field"><label for="product-sort">Sort by</label><div class="select-control"><select name="sort" id="product-sort">
+      {% for key, label in [('newest','Newest first'),('featured', 'Featured'),('price-asc','Price: low to high'),('price-desc','Price: high to low'),('name','Name: A to Z')] %}
+      <option value="{{ key }}"{% if sort == key %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+      </select></div></div>
+      <button class="button button-sage" type="submit">Apply</button>
+    </form>
+  </div>
+  <p class="results-text">{{ products|length }} {{ 'product' if products|length == 1 else 'products' }}</p>
+  <div class="product-grid">
+    {% for product in products %}{{ product_card(product, category_map) }}
+    {% else %}<div class="empty"><h3>No creations found</h3><p>Try another search or explore a different category.</p><a class="button button-outline" href="{{ url_for('client.store', category_slug=selected.category_slug) if selected else url_for('client.store') }}">Clear filters</a></div>{% endfor %}
+  </div>
+</section>
+{% endblock %}

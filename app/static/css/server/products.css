@@ -204,3 +204,14 @@
     :is(.products-page, .categories-page, .customized-products-page, .reviews-page, .accounts-page) input:not([type="checkbox"]):not([type="hidden"]):not([type="file"]), :is(.products-page, .categories-page, .customized-products-page, .reviews-page, .accounts-page) select, :is(.products-page, .categories-page, .customized-products-page, .reviews-page, .accounts-page) textarea { font-size: 16px; min-height: 44px; }
     .product-price strong { white-space: normal; }
 }
+
+/* Multiple category selection and display — products only. */
+.category-selection { border: 0; padding: 0; margin: 0; }
+.category-selection legend { font-weight: 650; font-size: 12px; color: #464b40; margin-bottom: 6px; }
+.category-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr)); gap: 7px; max-height: 280px; overflow-y: auto; padding: 2px; }
+.category-option { display: flex; align-items: center; gap: 8px; border: 1px solid #d8dbd3; border-radius: 8px; padding: 9px; min-width: 0; cursor: pointer; }
+.category-option input { margin: 0; }
+.category-option small { color: var(--muted); font-weight: 400; }
+.category-option:has(input:checked) { background: var(--green-soft); border-color: #c9ddc5; }
+.product-category-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.product-category-tag { display: inline-block; border-radius: 6px; padding: 4px 7px; background: #efefeb; color: #464b40; font-size: 11px; overflow-wrap: anywhere; }

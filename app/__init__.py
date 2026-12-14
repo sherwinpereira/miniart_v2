@@ -1,4 +1,4 @@
-from flask import Flask, render_template, current_app, session
+from flask import Flask, current_app, session
 from flask_login import LoginManager
 from pymongo import MongoClient
 from config import Config
@@ -118,40 +118,20 @@ def create_app():
         from .utils.account_utils import load_session_user
         return load_session_user(user_id, session.get("session_version", 0))
 
-    # Create custom error pages
-    # Bad request
-    @app.errorhandler(400)
-    def bad_request(e):
-        return render_template ('errors/400.html'), 400
+    # Shared standalone HTTP error pages. Avoid Flask-Login's template context
+    # processors here: a database failure in the user loader must not prevent
+    # the 500 page from rendering. The session flag is navigation only, not
+    # an authorization check.
+    def render_http_error(error):
+        response = error.get_response()
+        template = app.jinja_env.get_template(f"errors/{error.code}.html")
+        response.set_data(template.render(staff_session=bool(session.get("_user_id"))))
+        response.content_type = "text/html; charset=utf-8"
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
-    # Unauthorized
-    @app.errorhandler(401)
-    def unauthorized(e):
-        return render_template ('errors/401.html'), 401
+    # Preserve the original HTTP status and headers (e.g. Allow on 405).
+    for code in (400, 401, 403, 404, 405, 413, 500):
+        app.register_error_handler(code, render_http_error)
 
-    # Forbidden
-    @app.errorhandler(403)
-    def forbidden(e):
-        return render_template ('errors/403.html'), 403
-    
-    # Not found
-    @app.errorhandler(404)
-    def page_not_found(e):
-        return render_template ('errors/404.html'), 404
-
-    # Method Not Allowed
-    @app.errorhandler(405)
-    def method_not_allowed(e):
-        return render_template ('errors/405.html'), 405
-
-    # Content Too Large
-    @app.errorhandler(413)
-    def content_too_large(e):
-        return render_template ('errors/413.html'), 413
-
-    # Internal server
-    @app.errorhandler(500)
-    def internal_server_error(e):
-        return render_template ('errors/500.html'), 500
-    
     return app

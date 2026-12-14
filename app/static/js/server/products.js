@@ -17,7 +17,7 @@
             let visible = 0;
             for (const row of rows) {
                 const matches = (!query || row.dataset.name.includes(query) || row.dataset.code.includes(query)) &&
-                    (!category.value || row.dataset.category === category.value) &&
+                    (!category.value || (row.dataset.categories || '').split(',').includes(category.value)) &&
                     (!status.value || row.dataset.status === status.value) &&
                     (!featured.value || row.dataset.featured === featured.value);
                 row.hidden = !matches;
@@ -273,9 +273,21 @@
                 return;
             }
             statusHelp.textContent = status.value === 'active'
-                ? 'Active products are available for the catalogue, subject to category status.'
+                ? 'Active products appear in the catalogue when at least one assigned category is active.'
                 : 'Inactive products are kept in the catalogue manager but are not active.';
         }
+        // Checkboxes use one field name; do not require every checkbox.
+        const categoryChoices = [...form.querySelectorAll('input[name="category_ids"]')];
+        const categoryCount = document.getElementById('category-selection-count');
+        function updateCategories() {
+            if (!categoryChoices.length) return;
+            const selected = categoryChoices.filter(choice => choice.checked).length;
+            categoryChoices[0].setCustomValidity(selected ? '' : 'Select at least one category.');
+            if (categoryCount) categoryCount.textContent = selected + ' ' + (selected === 1 ? 'category' : 'categories') + ' selected';
+        }
+        categoryChoices.forEach(choice => choice.addEventListener('change', updateCategories));
+        updateCategories();
+
         if (!isCustomized) {
             original.addEventListener('input', updatePrice);
             discounted.addEventListener('input', updatePrice);

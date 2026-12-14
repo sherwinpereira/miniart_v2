@@ -1,0 +1,16 @@
+<header class="site-header">
+  <div class="header-inner">
+    <a href="{{ url_for('client.home') }}" class="brand" aria-label="MINIART home">
+      <img src="{{ url_for('static', filename='images/miniart-logo.svg') }}" alt="" width="49" height="49">
+      <span class="wordmark">Miniart<small>HANDMADE WITH LOVE &amp; CARE</small></span>
+    </a>
+    <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="primary-nav"><span></span><span></span><span></span></button>
+    <nav id="primary-nav" aria-label="Main navigation">
+      {% for key, label in [('home','Home'),('store','Store'),('customized','Customized Creations'),('reviews','Reviews'),('about','About & Contact')] %}
+      <a href="{{ url_for('client.' ~ key) }}"{% if nav == key %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    {{ enquiry("WhatsApp enquiry", general_message, "button header-enquire button-outline") }}
+  </div>
+  <noscript><style>@media(max-width:1040px){ #primary-nav{display:flex}.menu-toggle{display:none}}</style></noscript>
+</header>

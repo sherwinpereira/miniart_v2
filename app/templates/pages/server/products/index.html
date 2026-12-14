@@ -47,7 +47,7 @@
         <table id="products-table" class="product-table" role="table">
             <thead role="rowgroup"><tr role="row">
                 <th scope="col" role="columnheader">Product</th>
-                <th scope="col" role="columnheader">Category</th>
+                <th scope="col" role="columnheader">Categories</th>
                 <th scope="col" role="columnheader">Selling price</th>
                 <th scope="col" role="columnheader">Featured</th>
                 <th scope="col" role="columnheader">Status</th>
@@ -55,11 +55,16 @@
             </tr></thead>
             <tbody role="rowgroup">
                 {% for product in products %}
-                <tr role="row" data-product-row data-name="{{ product.name|lower }}" data-code="{{ product.product_code|lower }}" data-category="{{ product.category_id }}" data-status="{{ product.status }}" data-featured="{{ 'true' if product.is_featured else 'false' }}">
+                <tr role="row" data-product-row data-name="{{ product.name|lower }}" data-code="{{ product.product_code|lower }}" data-categories="{{ product.category_ids|map('string')|join(',') }}" data-status="{{ product.status }}" data-featured="{{ 'true' if product.is_featured else 'false' }}">
                     <td role="cell" class="identity-cell">{{ identity(product) }}</td>
-                    <td role="cell" data-label="Category">
-                        {% set matching = categories|selectattr('id', 'equalto', product.category_id|string)|list %}
-                        {% if matching %}{{ matching[0].name }}{% else %}<span class="product-muted">Unavailable</span>{% endif %}
+                    <td role="cell" data-label="Categories">
+                        <div class="product-category-tags">
+                        {% for category_id in product.category_ids %}
+                            {% set matching = categories|selectattr('id', 'equalto', category_id|string)|list %}
+                            {% if matching %}<span class="product-category-tag">{{ matching[0].name }}{% if matching[0].status != 'active' %} ({{ matching[0].status|capitalize }}){% endif %}</span>
+                            {% else %}<span class="product-muted">Unavailable</span>{% endif %}
+                        {% else %}<span class="product-muted">Unavailable</span>{% endfor %}
+                        </div>
                     </td>
                     <td role="cell" data-label="Selling price">{{ price(product) }}</td>
                     <td role="cell" data-label="Featured">

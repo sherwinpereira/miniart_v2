@@ -1,0 +1,26 @@
+<section class="section section-soft" id="contact">
+  <div class="container contact-layout">
+    <div>
+      <h2>Let's create something together.</h2>
+      <p>Have a particular product in mind or an idea for a special occasion? Tell us what you are looking for.</p>
+      {{ enquiry("Enquire on WhatsApp", general_message, "button button-outline") }}
+      {% if nav == 'about' %}
+      <div class="contact-details">
+        {% if whatsapp_number %}<div><strong>WhatsApp</strong><a href="{{ whatsapp_url(general_message) }}" target="_blank" rel="noopener noreferrer">+{{ whatsapp_number }}</a></div>{% endif %}
+        {% if instagram_url %}<div><strong>Instagram</strong><a href="{{ instagram_url }}" target="_blank" rel="noopener noreferrer">Visit our profile</a></div>{% endif %}
+        {% if contact_email %}<div><strong>Email</strong><a href="mailto:{{ contact_email }}">{{ contact_email }}</a></div>{% endif %}
+        {% if not whatsapp_number and not instagram_url and not contact_email %}<p>Contact information will be available shortly.</p>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+    <form class="contact-form" data-contact-form hidden>
+      <div class="form-grid">
+        <div class="field"><label for="contact-name">Your name</label><input id="contact-name" name="name" placeholder="Full name" maxlength="100" required autocomplete="name"></div>
+        <div class="field"><label for="contact-type">Interested in</label><div class="select-control"><select id="contact-type" name="type"><option>Handcrafted product</option><option>Customized creation</option><option>Gift enquiry</option><option>Something else</option></select></div></div>
+      </div>
+      <div class="field"><label for="contact-message">Tell us what you have in mind</label><textarea id="contact-message" name="message" placeholder="Share your idea, occasion or the product you like..." maxlength="1200" required></textarea></div>
+      <button type="submit" class="button button-sage">{{ 'Continue to WhatsApp' if whatsapp_number else 'Prepare WhatsApp enquiry' }}</button>
+      <p class="form-note">Your message is not stored on MINIART's website. {% if whatsapp_number %}You can review it in WhatsApp before sending.{% endif %}</p>
+    </form>
+  </div>
+</section>

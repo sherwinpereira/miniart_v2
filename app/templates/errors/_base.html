@@ -1,0 +1,33 @@
+{% extends 'layouts/entry_base.html' %}
+{% block title %}{{ error_title }} ({{ error_code }}){% endblock %}
+{% block body_class %}error-page{% endblock %}
+{% block header_action %}
+    {% if staff_session %}
+    <a class="entry-header-link" href="{{ url_for('dashboard.index') }}">Dashboard <span aria-hidden="true">↗</span></a>
+    {% else %}
+    <a class="entry-header-link" href="{{ url_for('client.home') }}">View website <span aria-hidden="true">↗</span></a>
+    {% endif %}
+{% endblock %}
+{% block body %}
+<section class="entry-card error-card" data-error-code="{{ error_code }}" aria-labelledby="error-heading">
+    <div class="error-number">{{ error_code }}</div>
+    <div class="error-rule" aria-hidden="true"></div>
+    <h1 id="error-heading">{{ error_title }}</h1>
+    <p class="error-description">{{ error_description }}</p>
+    {% if error_hint %}<p class="error-hint">{{ error_hint }}</p>{% endif %}
+    <div class="error-actions">
+        {% if error_code == 401 %}
+            <a class="entry-button entry-button--primary" href="{{ url_for('auth.login') }}">Sign in</a>
+            <a class="entry-button entry-button--secondary" href="{{ url_for('client.home') }}">Go to homepage</a>
+        {% elif staff_session %}
+            <a class="entry-button entry-button--primary" href="{{ url_for('dashboard.index') }}">Back to dashboard</a>
+            <a class="entry-button entry-button--secondary" href="{{ url_for('client.home') }}">Go to homepage</a>
+        {% else %}
+            <a class="entry-button entry-button--primary" href="{{ url_for('client.home') }}">Go to homepage</a>
+            {% if error_code == 403 %}
+            <a class="entry-button entry-button--secondary" href="{{ url_for('auth.login') }}">Staff sign in</a>
+            {% endif %}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

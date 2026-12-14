@@ -1,7 +1,7 @@
 {% from 'components/server/icons.html' import icon %}
 {% set max_images = config.get('MAX_PRODUCT_IMAGES', 10) %}
 {% set max_image_size = config.get('MAX_IMAGE_SIZE', 5242880) %}
-{% set selected_category = request.form.get('category_id', product.category_id|string if product else '') %}
+{% set selected_categories = request.form.getlist('category_ids') if request.method == 'POST' else (product.category_ids|map('string')|list if product else []) %}
 {% set selected_status = request.form.get('status', product.status if product else 'active') %}
 {% set is_featured = request.form.get('is_featured') == 'on' if request.method == 'POST' else (product.is_featured if product else false) %}
 <form method="POST" enctype="multipart/form-data" id="product-form" class="product-form-layout"
@@ -14,16 +14,23 @@
                 <label for="name">Product name <span class="required-marker">*</span></label>
                 <input type="text" id="name" name="name" value="{{ request.form.get('name', product.name if product else '') }}" placeholder="e.g. Handcrafted resin photo frame" required>
             </div>
-            <div class="product-field">
-                <label for="category_id">Category <span class="required-marker">*</span></label>
-                <select id="category_id" name="category_id" required>
-                    <option value="">Select a category</option>
+            <fieldset class="product-field category-selection">
+                <legend>Categories <span class="required-marker">*</span></legend>
+                <p class="product-field-hint" id="category-help">Select one or more categories. The same product and images appear in each selected active category.</p>
+                {% if categories %}
+                <div class="category-options" aria-describedby="category-help">
                     {% for category in categories %}
-                    <option value="{{ category.id }}" {% if selected_category == category.id %}selected{% endif %}>{{ category.name }}{% if category.status != 'active' %} ({{ category.status|capitalize }}){% endif %}</option>
+                    <label class="category-option">
+                        <input type="checkbox" name="category_ids" value="{{ category.id }}" {% if category.id in selected_categories %}checked{% endif %}>
+                        <span>{{ category.name }}{% if category.status != 'active' %}<small>({{ category.status|capitalize }})</small>{% endif %}</span>
+                    </label>
                     {% endfor %}
-                </select>
-                {% if not categories %}<small class="product-field-hint">No available categories. <a class="product-inline-link" href="{{ url_for('categories.get_categories') }}">Manage categories.</a></small>{% endif %}
-            </div>
+                </div>
+                <small class="product-field-hint" id="category-selection-count" aria-live="polite"></small>
+                {% else %}
+                <small class="product-field-hint">No available categories. <a class="product-inline-link" href="{{ url_for('categories.get_categories') }}">Manage categories.</a></small>
+                {% endif %}
+            </fieldset>
             <div class="product-field">
                 <label for="description">Description</label>
                 <textarea id="description" name="description" rows="5" placeholder="Describe the materials, design or handmade details.">{{ request.form.get('description', product.description if product else '') }}</textarea>
@@ -82,7 +89,7 @@
             <div class="product-field">
                 <label for="status">Status <span class="required-marker">*</span></label>
                 <select id="status" name="status" required><option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active</option><option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>Inactive</option></select>
-                <p class="product-field-hint" id="status-help">Active products are available for the catalogue, subject to category status.</p>
+                <p class="product-field-hint" id="status-help">Active products appear in the catalogue when at least one assigned category is active.</p>
             </div>
             <label class="featured-control">
                 <input type="checkbox" name="is_featured" id="is_featured" {% if is_featured %}checked{% endif %}>

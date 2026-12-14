@@ -1,0 +1,13 @@
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div class="entry-messages">
+            {% for category, message in messages %}
+                {% set kind = 'error' if category in ['error','danger'] else category if category in ['success','warning','info'] else 'info' %}
+                <div class="entry-message entry-message--{{ kind }}" role="{{ 'alert' if kind == 'error' else 'status' }}">
+                    <span>{{ message }}</span>
+                    <button type="button" class="entry-dismiss" data-message-dismiss aria-label="Dismiss message">×</button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}

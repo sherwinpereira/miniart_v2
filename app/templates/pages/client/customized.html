@@ -1,0 +1,12 @@
+{% extends 'layouts/client_base.html' %}
+{% from 'components/client/macros.html' import heading, product_card, enquiry with context %}
+{% block title %}Customized Creations{% endblock %}
+{% block body %}
+{{ heading('Customized creations', 'Explore personal keepsakes and handmade gifts created from unique ideas. Each piece can inspire something of your own.') }}
+<section class="container store-body">
+  <div class="custom-grid">
+    {% for item in creations %}{{ product_card(item, {}, true) }}{% else %}<div class="empty"><h3>Our custom gallery is coming soon</h3><p>Share your ideas with us in the meantime.</p></div>{% endfor %}
+  </div>
+  <div class="custom-callout"><div><h2>Have a creation of your own in mind?</h2><p>Share your idea, preferred colours and occasion. We can discuss the possibilities over WhatsApp.</p></div>{{ enquiry("Discuss a custom creation", "Hello MINIART! I'd love to discuss a customized handmade creation. Could you help me with the options, pricing and timing?") }}</div>
+</section>
+{% endblock %}

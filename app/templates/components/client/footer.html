@@ -1,0 +1,24 @@
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <a href="{{ url_for('client.home') }}" class="brand"><img src="{{ url_for('static', filename='images/miniart-logo.svg') }}" alt="" width="49" height="49"><span class="wordmark">Miniart</span></a>
+      <p>Handcrafted items and meaningful customized creations. Handmade with love and care.</p>
+    </div>
+    <div>
+      <h2>Explore</h2><a href="{{ url_for('client.home') }}">Home</a><a href="{{ url_for('client.store') }}">Store</a><a href="{{ url_for('client.customized') }}">Customized Creations</a>
+    </div>
+    <div>
+      <h2>MINIART</h2><a href="{{ url_for('client.reviews') }}">Reviews</a><a href="{{ url_for('client.about') }}">About &amp; Contact</a><a href="{{ url_for('client.about', _anchor='contact') }}">Get in touch</a>
+      {% if instagram_url %}<a href="{{ instagram_url }}" target="_blank" rel="noopener noreferrer">Instagram</a>{% endif %}
+    </div>
+    <div>
+      <h2>Have something in mind?</h2><p>Tell us about the piece you would love to create.</p>{{ enquiry("Enquire on WhatsApp", general_message) }}
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© MINIART</span>
+    <span>Handmade with love &amp; care</span>
+    <span>Developed by <a href="https://www.linkedin.com/in/sherwin-p" target="_blank" rel="noopener noreferrer">sher4win.dev</a></span>
+    <span>Contact </a> <a href="tel:+918262800188">+918262800188</a></span>
+  </div>
+</footer>

@@ -9,6 +9,7 @@ from slugify import slugify
 from .. import get_db
 from .enums import STATUSES
 from .categories import Categories
+from ..utils.product_categories import category_ids_from_document, category_membership_query
 
 
 # ----- Products Model -----
@@ -16,7 +17,7 @@ class Products:
     def __init__(self, data):
         self.id = str(data["_id"])
         self.product_code = data["product_code"]
-        self.category_id = data["category_id"]
+        self.category_ids = category_ids_from_document(data)
         self.name = data["name"]
         self.product_slug = data["product_slug"]
         self.description = data.get("description", "")
@@ -82,10 +83,11 @@ class Products:
             else None
         )
 
-    # Get associated category
+    # Get associated categories (non-deleted, including inactive ones).
     @property
-    def category(self):
-        return Categories.get_by_id(str(self.category_id))
+    def categories(self):
+        return [category for category_id in self.category_ids
+                if (category := Categories.get_by_id(str(category_id))) is not None]
 
     # Create product indexes
     @classmethod
@@ -93,11 +95,11 @@ class Products:
         cls.collection().create_index("product_code", unique=True)
         cls.collection().create_index("product_slug", unique=True)
         cls.collection().create_index("name")
-        cls.collection().create_index("category_id")
+        cls.collection().create_index("category_ids")
         cls.collection().create_index("status")
         cls.collection().create_index("is_featured")
         cls.collection().create_index([
-            ("category_id", 1),
+            ("category_ids", 1),
             ("status", 1)
         ])
         cls.collection().create_index([
@@ -192,26 +194,34 @@ class Products:
         except (InvalidOperation, TypeError, OverflowError):
             raise ValueError("Invalid product price.")
 
-    # Validate product category
+    # Validate selected categories; retain previously assigned inactive categories.
     @staticmethod
-    def validate_category(category_id):
-
-        if not ObjectId.is_valid(category_id):
+    def validate_categories(category_ids, existing_ids=(), require_active=False):
+        if not isinstance(category_ids, (list, tuple)) or not category_ids:
+            raise ValueError("Select at least one category.")
+        if any(not ObjectId.is_valid(value) for value in category_ids):
             raise ValueError("Invalid category ID.")
 
-        category = get_db()["categories"].find_one({
-            "_id": ObjectId(category_id)
-        })
-
-        if not category:
-            raise ValueError("Category not found.")
-
-        if category["status"] != "active":
-            raise ValueError(
-                "Products can only be assigned to active categories."
+        ids = list(dict.fromkeys(ObjectId(value) for value in category_ids))
+        existing = set(existing_ids)
+        found = {
+            row["_id"]: row["status"]
+            for row in Categories.collection().find(
+                {"_id": {"$in": ids}}, {"status": 1}
             )
+        }
 
-        return category["_id"]
+        for category_id in ids:
+            status = found.get(category_id)
+            if status not in ("active", "inactive"):
+                raise ValueError("A selected category is missing or deleted.")
+            if status != "active" and category_id not in existing:
+                raise ValueError("Newly assigned categories must be active.")
+
+        if require_active and not any(found[cid] == "active" for cid in ids):
+            raise ValueError("An active product needs at least one active category.")
+
+        return ids
 
     # Validate product images
     @staticmethod
@@ -255,7 +265,7 @@ class Products:
     @staticmethod
     def create(
         product_code,
-        category_id,
+        category_ids,
         name,
         price,
         created_by,
@@ -280,7 +290,7 @@ class Products:
         if not ObjectId.is_valid(created_by):
             raise ValueError("Invalid creator ID.")
 
-        category_id = Products.validate_category(category_id)
+        category_ids = Products.validate_categories(category_ids, require_active=True)
 
         price, discount_price = Products.validate_prices(
             price,
@@ -296,7 +306,7 @@ class Products:
 
         data = {
             "product_code": product_code,
-            "category_id": category_id,
+            "category_ids": category_ids,
             "name": name,
             "product_slug": Products.generate_product_slug(name),
             "description": description.strip(),
@@ -362,7 +372,8 @@ class Products:
         status=None,
         category_id=None,
         is_featured=None,
-        include_deleted=False
+        include_deleted=False,
+        category_ids=None
     ):
 
         query = {}
@@ -377,12 +388,18 @@ class Products:
         elif not include_deleted:
             query["status"] = {"$ne": "deleted"}
 
+        if category_id is not None and category_ids is not None:
+            raise ValueError("Use category_id or category_ids, not both.")
         if category_id is not None:
-
-            if not ObjectId.is_valid(category_id):
+            category_ids = [category_id]
+        if category_ids is not None:
+            if not isinstance(category_ids, (list, tuple)) or any(
+                not ObjectId.is_valid(value) for value in category_ids
+            ):
                 raise ValueError("Invalid category ID.")
-
-            query["category_id"] = ObjectId(category_id)
+            query.update(category_membership_query(
+                [ObjectId(value) for value in category_ids]
+            ))
 
         if is_featured is not None:
 
@@ -416,7 +433,7 @@ class Products:
             raise ValueError("Deleted products cannot be updated.")
 
         allowed_fields = {
-            "category_id",
+            "category_ids",
             "name",
             "description",
             "price",
@@ -452,21 +469,6 @@ class Products:
                         exclude_id=product_id
                     )
                 )
-
-        # Validate category
-        if "category_id" in update_data:
-
-            category_id = update_data["category_id"]
-
-            if not ObjectId.is_valid(category_id):
-                raise ValueError("Invalid category ID.")
-
-            if ObjectId(category_id) != product.category_id:
-                update_data["category_id"] = (
-                    Products.validate_category(category_id)
-                )
-            else:
-                update_data["category_id"] = product.category_id
 
         # Validate description
         if "description" in update_data:
@@ -512,14 +514,13 @@ class Products:
             product.status
         )
 
-        # Validate category when activating product
-        if final_status == "active" and product.status != "active":
-            Products.validate_category(
-                update_data.get(
-                    "category_id",
-                    product.category_id
-                )
-            )
+        # A product always has at least one valid category. Active products
+        # need at least one active category; already assigned inactive ones can remain.
+        update_data["category_ids"] = Products.validate_categories(
+            update_data.get("category_ids", product.category_ids),
+            existing_ids=product.category_ids,
+            require_active=(final_status == "active")
+        )
 
         # Validate final image list
         final_images = update_data.get(
@@ -542,7 +543,7 @@ class Products:
                     "_id": ObjectId(product_id),
                     "status": {"$ne": "deleted"}
                 },
-                {"$set": update_data},
+                {"$set": update_data, "$unset": {"category_id": ""}},
                 return_document=ReturnDocument.AFTER
             )
 
@@ -626,7 +627,7 @@ class Products:
         return {
             "id": self.id,
             "product_code": self.product_code,
-            "category_id": str(self.category_id),
+            "category_ids": [str(category_id) for category_id in self.category_ids],
             "name": self.name,
             "product_slug": self.product_slug,
             "description": self.description,
