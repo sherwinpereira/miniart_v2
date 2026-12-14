@@ -1,134 +1,81 @@
 {% extends 'layouts/server_base.html' %}
-
+{% from 'components/server/icons.html' import icon %}
+{% from 'pages/server/products/_components.html' import status_badge, restore_action, delete_action %}
+{% from 'components/server/audit.html' import audit_identity, audit_datetime %}
 {% block title %}Product Details{% endblock %}
-
+{% block content_class %}products-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/server/products.css') }}">{% endblock %}
 {% block body %}
-
-<h1>{{ product.name }}</h1>
-
-<a href="{{ url_for('products.index') }}">
-    Back to Products
-</a>
-
-{% if not product.is_deleted %}
-
-    <a href="{{ url_for('products.edit', product_id=product.id) }}">
-        Edit Product
-    </a>
-
-{% endif %}
-
-<!-- Product images -->
-<h2>Product Images</h2>
-
-{% if product.images %}
-
-    <div class="product-images">
-
-        {% for image in product.images %}
-
-            <div>
-
-                <a href="{{ image.image_url }}"
-                   target="_blank"
-                   rel="noopener noreferrer">
-
-                    <img
-                        src="{{ image.image_url }}"
-                        alt="{{ product.name }} - Image {{ loop.index }}"
-                        width="200"
-                        loading="lazy"
-                    >
-
-                </a>
-
-                {% if loop.first %}
-                    <p>Primary Image</p>
-                {% endif %}
-
-            </div>
-
-        {% endfor %}
-
+<a class="product-back" href="{{ url_for('products.deleted') if product.is_deleted and current_user.is_admin else url_for('products.index') }}"><span aria-hidden="true">←</span> {{ 'Deleted products' if product.is_deleted else 'Products' }}</a>
+<div class="page-heading product-heading">
+    <div><h1>{{ product.name }}</h1><div class="detail-heading-meta"><span>{{ product.product_code }}</span>{{ status_badge(product.status) }}{% if product.is_featured %}<span class="featured-tag">{{ icon('star') }} Featured</span>{% endif %}</div></div>
+    <div class="product-heading-actions">
+        {% if not product.is_deleted %}
+        <a class="btn btn-primary" href="{{ url_for('products.edit', product_id=product.id) }}">Edit product</a>
+        {% if current_user.is_admin %}{{ delete_action(product) }}{% endif %}
+        {% elif current_user.is_admin %}{{ restore_action(product) }}{% endif %}
     </div>
-
-{% else %}
-
-    <p>No images available.</p>
-
-{% endif %}
-
-<!-- Product information -->
-<h2>Product Information</h2>
-
-<p><strong>Product Code:</strong> {{ product.product_code }}</p>
-
-<p><strong>Name:</strong> {{ product.name }}</p>
-
-<p><strong>Slug:</strong> {{ product.product_slug }}</p>
-
-<p>
-    <strong>Category:</strong>
-
-    {% if category %}
-        {{ category.name }}
-        ({{ category.status|capitalize }})
-    {% else %}
-        Category unavailable
-    {% endif %}
-</p>
-
-<p>
-    <strong>Description:</strong>
-    {{ product.description or 'No description provided.' }}
-</p>
-
-<p><strong>Original Price:</strong> ₹{{ product.price }}</p>
-
-{% if product.has_discount %}
-
-    <p>
-        <strong>Discounted Price:</strong>
-        ₹{{ product.discount_price }}
-    </p>
-
-    <p>
-        <strong>Discount:</strong>
-        {{ product.discount_percentage }}%
-    </p>
-
-{% endif %}
-
-<p>
-    <strong>Selling Price:</strong>
-    ₹{{ product.selling_price }}
-</p>
-
-<p>
-    <strong>Featured:</strong>
-    {{ 'Yes' if product.is_featured else 'No' }}
-</p>
-
-<p>
-    <strong>Status:</strong>
-    {{ product.status|capitalize }}
-</p>
-
-<!-- Audit information -->
-<h2>Audit Information</h2>
-
-<p><strong>Created By:</strong> {{ product.created_by }}</p>
-
-<p>
-    <strong>Created At:</strong>
-    {{ product.created_at.strftime('%d %b %Y, %H:%M') }} UTC
-</p>
-
-<p><strong>Updated By:</strong> {{ product.updated_by }}</p>
-
-<p>
-    <strong>Updated At:</strong>
-    {{ product.updated_at.strftime('%d %b %Y, %H:%M') }} UTC
-</p>
-
+</div>
+{% if product.is_deleted %}<div class="deleted-notice">This product is deleted. Restoring it will set its status to inactive.</div>{% endif %}
+<div class="product-detail-layout">
+    <section class="panel product-detail-panel gallery-panel">
+        <header class="product-section-heading"><h2>Product images</h2><p>{{ product.images|length }} image{{ '' if product.images|length == 1 else 's' }}</p></header>
+        {% set fallback = url_for('static', filename='images/miniart-placeholder.webp') %}
+        <div class="detail-gallery">
+            <div class="gallery-main">
+                {% if product.images %}
+                <a id="gallery-open" href="{{ product.images[0].image_url }}" target="_blank" rel="noopener noreferrer" aria-label="Open selected product image in a new tab">
+                    <img id="gallery-main-image" src="{{ product.images[0].image_url }}" data-fallback="{{ fallback }}" alt="{{ product.name }} – image 1">
+                </a>
+                {% else %}
+                <img src="{{ fallback }}" alt="No product image available">
+                {% endif %}
+            </div>
+            {% if product.images %}
+            <div class="gallery-caption"><span id="gallery-image-label">Primary image</span><span id="gallery-image-number">1 / {{ product.images|length }}</span></div>
+            {% if product.images|length > 1 %}
+            <div class="gallery-thumbnails" aria-label="Choose product image">
+                {% for image in product.images %}
+                <button type="button" class="gallery-thumb{% if loop.first %} is-selected{% endif %}" data-gallery-url="{{ image.image_url }}" data-gallery-alt="{{ product.name }} – image {{ loop.index }}" data-gallery-index="{{ loop.index }}" aria-label="Show image {{ loop.index }}{% if loop.first %} (primary){% endif %}" aria-pressed="{{ 'true' if loop.first else 'false' }}">
+                    <img src="{{ image.image_url }}" data-fallback="{{ fallback }}" alt="" loading="lazy">
+                </button>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% else %}<p class="gallery-caption">No product images uploaded.</p>{% endif %}
+        </div>
+    </section>
+    <div class="detail-information">
+        <section class="panel product-detail-panel">
+            <header class="product-section-heading"><h2>Product information</h2></header>
+            <dl class="product-detail-data">
+                <div><dt>Name</dt><dd>{{ product.name }}</dd></div>
+                <div><dt>Product code</dt><dd>{{ product.product_code }}</dd></div>
+                <div><dt>Category</dt><dd>{% if category %}{{ category.name }}{% if category.status != 'active' %} ({{ category.status|capitalize }}){% endif %}{% else %}Unavailable{% endif %}</dd></div>
+                <div><dt>Slug</dt><dd>{{ product.product_slug }}</dd></div>
+                <div><dt>Status</dt><dd>{{ status_badge(product.status) }}</dd></div>
+                <div><dt>Featured</dt><dd>{{ 'Yes' if product.is_featured else 'No' }}</dd></div>
+            </dl>
+            <div class="product-description"><h3>Description</h3><p>{{ product.description or 'No description provided.' }}</p></div>
+        </section>
+        <section class="panel product-detail-panel">
+            <header class="product-section-heading"><h2>Pricing</h2></header>
+            <div class="detail-selling-price"><span>Selling price</span><strong>₹{{ '%.2f'|format(product.selling_price) }}</strong>{% if product.has_discount %}<span class="discount-tag">{{ product.discount_percentage }}% off</span>{% endif %}</div>
+            <dl class="product-detail-data pricing-data">
+                <div><dt>Original price</dt><dd>₹{{ '%.2f'|format(product.price) }}</dd></div>
+                {% if product.has_discount %}<div><dt>Discounted price</dt><dd>₹{{ '%.2f'|format(product.discount_price) }}</dd></div>{% endif %}
+            </dl>
+        </section>
+    </div>
+</div>
+<section class="panel product-detail-panel audit-panel">
+    <header class="product-section-heading"><h2>Audit information</h2></header>
+    <dl class="product-detail-data audit-data">
+        <div><dt>Created by</dt><dd>{{ audit_identity(created_by_user) }}</dd></div>
+        <div><dt>Created at</dt><dd>{{ audit_datetime(product.created_at, to_ist) }}</dd></div>
+        <div><dt>Updated by</dt><dd>{{ audit_identity(updated_by_user) }}</dd></div>
+        <div><dt>Updated at</dt><dd>{{ audit_datetime(product.updated_at, to_ist) }}</dd></div>
+    </dl>
+</section>
 {% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/server/products.js') }}" defer></script>{% endblock %}

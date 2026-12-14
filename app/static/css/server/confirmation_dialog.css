@@ -1,0 +1,47 @@
+/* Shared, native HTML dialog — visual treatment matches the MINIART server UI. */
+body.server-body.confirmation-open { overflow: hidden; }
+.confirmation-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(440px, calc(100% - 32px));
+    max-width: 440px;
+    max-height: calc(100dvh - 32px);
+    padding: 0;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: auto;
+    box-shadow: 0 22px 64px rgb(35 34 29 / 20%);
+}
+.confirmation-dialog:not([open]) { display: none; }
+.confirmation-dialog::backdrop { background: rgb(25 28 22 / 47%); backdrop-filter: blur(2px); }
+.confirmation-content { position: relative; padding: 26px; }
+.confirmation-close { position: absolute; top: 15px; right: 15px; width: 34px; height: 34px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; color: var(--muted); display: grid; place-items:center; }
+.confirmation-close:hover { background: var(--canvas); color: var(--ink); }
+.confirmation-icon { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 13px; background: var(--gold-soft); color: #795f1a; margin-bottom: 17px; }
+.confirmation-warning { font-size: 24px; font-weight: 750; line-height: 1; }
+.confirmation-positive { display: none; }
+.confirmation-positive .icon { width: 25px; height: 25px; }
+.confirmation-content h2 { margin: 0 0 8px; font-family: Georgia, "Times New Roman", serif; font-size: 24px; font-weight: 600; letter-spacing: -.025em; line-height: 1.2; overflow-wrap: anywhere; }
+.confirmation-content p { color: var(--muted); line-height: 1.6; font-size: 14px; margin: 0; overflow-wrap: anywhere; }
+.confirmation-actions { display: flex; align-items: stretch; justify-content: flex-end; gap: 9px; margin-top: 24px; }
+.server-body .confirmation-actions .btn { font-size: 13px; font-weight: 700; min-height: 44px; }
+.confirmation-cancel { color: var(--ink); background: var(--surface); border-color: var(--line); }
+.confirmation-approve { color: #30290f; background: var(--gold); border-color: #cfaf37; }
+.confirmation-approve:hover { background: #d4b138; }
+.confirmation-dialog[data-tone="danger"] .confirmation-icon { background: #fcefeb; color: var(--danger); }
+.confirmation-dialog[data-tone="danger"] .confirmation-approve { background: #ad3734; border-color: #ad3734; color: #fff; }
+.confirmation-dialog[data-tone="danger"] .confirmation-approve:hover { background: #942e2b; }
+.confirmation-dialog[data-tone="positive"] .confirmation-icon { background: var(--green-soft); color: #375d39; }
+.confirmation-dialog[data-tone="positive"] .confirmation-warning { display: none; }
+.confirmation-dialog[data-tone="positive"] .confirmation-positive { display: grid; place-items: center; }
+.confirmation-dialog[data-tone="positive"] .confirmation-approve { background: #507650; border-color: #507650; color: #fff; }
+.confirmation-dialog[data-tone="positive"] .confirmation-approve:hover { background: #416441; }
+.server-form-feedback { color: var(--danger); font-size: 12px; margin-top: 6px; }
+@media (max-width: 480px) {
+    .confirmation-content { padding: 21px; }
+    .confirmation-actions .btn { flex: 1; }
+    .confirmation-content h2 { font-size: 22px; }
+}

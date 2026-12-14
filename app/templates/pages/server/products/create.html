@@ -1,30 +1,16 @@
 {% extends 'layouts/server_base.html' %}
-
+{% from 'pages/server/products/_components.html' import empty_state %}
 {% block title %}Create Product{% endblock %}
-
+{% block content_class %}products-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/server/products.css') }}">{% endblock %}
 {% block body %}
-
-<h1>Create Product</h1>
-
-<a href="{{ url_for('products.index') }}">
-    Back to Products
-</a>
-
+<a class="product-back" href="{{ url_for('products.index') }}"><span aria-hidden="true">←</span> Products</a>
+<div class="page-heading product-heading"><div><h1>Add product</h1><p>Enter the details for a new handmade product.</p></div></div>
 {% if not categories %}
-
-    <p>
-        No active categories are available.
-        Create or activate a category before adding a product.
-    </p>
-
+<section class="panel">{{ empty_state('No active categories', 'Create or activate a category before adding a product.', 'Manage categories', url_for('categories.get_categories')) }}</section>
 {% else %}
-
     {% set product = none %}
-
     {% include 'pages/server/products/_form.html' %}
-
-    <script src="{{ url_for('static', filename='js/server/products.js') }}" defer></script>
-
 {% endif %}
-
 {% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/server/products.js') }}" defer></script>{% endblock %}

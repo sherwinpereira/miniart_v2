@@ -1,0 +1,21 @@
+/* Customized showcase: use the catalogue, form, gallery and audit styles shared with Products. */
+.customized-filters { grid-template-columns: minmax(180px, 1.6fr) repeat(2, minmax(125px, 1fr)); }
+.customized-table { min-width: 650px; }
+.customized-table .identity-cell { width: 35%; }
+.customized-table .actions-cell { width: 1%; }
+.customized-image-total { font-weight: 680; font-variant-numeric: tabular-nums; }
+.customized-archive { min-width: 700px; }
+.customized-archive time > span { white-space: nowrap; }
+@media (max-width: 760px) {
+    .customized-filters { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .customized-filters .search-field { grid-column: 1/-1; }
+}
+@media (max-width: 600px) {
+    .customized-filters > .filter-field:nth-child(2) { grid-column: auto; }
+    .customized-table, .customized-archive { min-width: 0; }
+    .customized-table .identity-cell, .customized-table .actions-cell { width: auto; }
+}
+@media (max-width: 360px) {
+    .customized-filters { grid-template-columns: 1fr; }
+    .customized-filters .search-field { grid-column: auto; }
+}

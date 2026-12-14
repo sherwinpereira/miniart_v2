@@ -13,10 +13,12 @@ from flask import (
 from flask_login import current_user
 
 from urllib.parse import urlsplit
+from bson import ObjectId
 from ..utils.cloudinary_utils import upload_image, delete_image
 from ..utils.decorators import admin_required, active_user_required
 
-from ..models import Categories
+from ..models import Categories, Products
+from ..utils.audit_utils import get_audit_users, to_ist
 
 
 categories = Blueprint("categories", __name__)
@@ -38,6 +40,21 @@ def validate_image_url(image_url):
     return image_url
 
 
+# Count non-deleted products in a single query, including inactive products.
+# This matches the category model's existing soft-delete restriction.
+def get_product_counts(category_list):
+    ids = [ObjectId(category.id) for category in category_list]
+    if not ids:
+        return {}
+    return {
+        str(row["_id"]): row["count"]
+        for row in Products.collection().aggregate([
+            {"$match": {"category_id": {"$in": ids}, "status": {"$ne": "deleted"}}},
+            {"$group": {"_id": "$category_id", "count": {"$sum": 1}}}
+        ])
+    }
+
+
 # ----- Routes -----
 # View all categories
 @categories.route("/", methods=["GET"])
@@ -53,6 +70,7 @@ def get_categories():
     return render_template(
         "pages/server/categories/index.html",
         categories=category_list,
+        product_counts=get_product_counts(category_list),
         selected_status=status or ""
     )
 
@@ -62,6 +80,8 @@ def get_categories():
 @active_user_required
 def create_category():
     if request.method == "POST":
+        uploaded_image = None
+        committed = False
         try:
             name = request.form.get("name", "").strip()
             description = request.form.get("description")
@@ -108,6 +128,7 @@ def create_category():
                 created_by=current_user.id
             )
 
+            committed = True
             flash("Category created successfully.", "success")
 
             return redirect(
@@ -116,6 +137,10 @@ def create_category():
 
         except ValueError as e:
             flash(str(e), "error")
+        finally:
+            # Do not leave a new, unreferenced upload after a failed create.
+            if uploaded_image and not committed:
+                delete_image(uploaded_image["image_public_id"], uploaded_image["image_url"])
 
     return render_template("pages/server/categories/create.html")
 
@@ -133,9 +158,15 @@ def get_category(category_id):
         flash("Category not found.", "error")
         return redirect(url_for("categories.get_categories"))
 
+    audit_users = get_audit_users(category.created_by, category.updated_by)
+
     return render_template(
         "pages/server/categories/view.html",
-        category=category
+        category=category,
+        product_count=get_product_counts([category]).get(category.id, 0),
+        created_by_user=audit_users.get(str(category.created_by)),
+        updated_by_user=audit_users.get(str(category.updated_by)),
+        to_ist=to_ist
     )
 
 
@@ -146,11 +177,12 @@ def edit_category(category_id):
     category = Categories.get_by_id(category_id)
 
     if not category:
-        flash("Category not found.", "danger")
+        flash("Category not found.", "error")
         return redirect(url_for("categories.get_categories"))
 
     if request.method == "POST":
-
+        uploaded_image = None
+        committed = False
         try:
             # Get form data
             name = request.form.get("name", "").strip()
@@ -231,9 +263,10 @@ def edit_category(category_id):
 
             if not updated_category:
 
-                flash("Category not found.", "danger")
+                flash("Category not found.", "error")
 
             else:
+                committed = True
 
                 # Clean up old image only after successful update
                 if (
@@ -257,7 +290,11 @@ def edit_category(category_id):
             )
 
         except ValueError as e:
-            flash(str(e), "danger")
+            flash(str(e), "error")
+        finally:
+            # Preserve the existing image if an edit fails, clean up only the new upload.
+            if uploaded_image and not committed:
+                delete_image(uploaded_image["image_public_id"], uploaded_image["image_url"])
 
     return render_template(
         "pages/server/categories/edit.html",
@@ -297,7 +334,8 @@ def get_deleted_categories():
 
     return render_template(
         "pages/server/categories/deleted.html",
-        categories=category_list
+        categories=category_list,
+        to_ist=to_ist
     )
 
 

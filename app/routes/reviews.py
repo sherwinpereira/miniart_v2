@@ -7,10 +7,12 @@ from flask import (
     abort,
     current_app
 )
+
 from flask_login import current_user
+
 from ..models import Reviews
 from ..utils.decorators import admin_required, active_user_required
-
+from ..utils.audit_utils import get_audit_users, to_ist
 
 
 reviews = Blueprint("reviews", __name__)
@@ -44,7 +46,8 @@ def index():
         "pages/server/reviews/index.html",
         reviews=all_reviews,
         review_counts=review_counts,
-        rating_summary=rating_summary
+        rating_summary=rating_summary,
+        to_ist=to_ist
     )
 
 
@@ -61,9 +64,14 @@ def view(review_id):
     if review.is_deleted and not current_user.is_admin:
         abort(404)
 
+    audit_users = get_audit_users(review.approved_by, review.updated_by)
+
     return render_template(
         "pages/server/reviews/view.html",
-        review=review
+        review=review,
+        approved_by_user=audit_users.get(str(review.approved_by)),
+        updated_by_user=audit_users.get(str(review.updated_by)),
+        to_ist=to_ist
     )
 
 
@@ -189,7 +197,8 @@ def deleted():
 
     return render_template(
         "pages/server/reviews/deleted.html",
-        reviews=deleted_reviews
+        reviews=deleted_reviews,
+        to_ist=to_ist
     )
 
 

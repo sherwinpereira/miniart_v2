@@ -1,0 +1,11 @@
+{% macro audit_identity(user) -%}
+    <span class="audit-name">{{ user.full_name if user else 'Unknown user' }}</span>
+    {% if user and user.role %}<small class="audit-role">{{ user.role|capitalize }}</small>{% endif %}
+{%- endmacro %}
+
+{% macro audit_datetime(value, to_ist, split=false) -%}
+    {% set local = to_ist(value) %}
+    {% if local %}
+        <time datetime="{{ local.isoformat() }}">{% if split %}<span>{{ local.strftime('%d %b %Y') }}</span><small class="product-code">{{ local.strftime('%I:%M %p') }}</small>{% else %}{{ local.strftime('%d %b %Y, %I:%M %p') }}{% endif %}</time>
+    {% else %}—{% endif %}
+{%- endmacro %}

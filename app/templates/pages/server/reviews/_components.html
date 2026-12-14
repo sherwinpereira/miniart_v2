@@ -1,0 +1,71 @@
+{% from 'components/server/icons.html' import icon %}
+{% macro identity(review) %}
+<div class="review-identity">
+    <a class="product-name" href="{{ url_for('reviews.view', review_id=review.id) }}">{{ review.customer_name }}</a>
+    <span class="product-code">{{ review.review_code }}</span>
+</div>
+{% endmacro %}
+
+{% macro rating_stars(rating, show_value=true) %}
+<span class="review-rating" role="img" aria-label="{{ rating }} out of 5 stars">
+    <span class="review-stars" aria-hidden="true"><span class="stars-filled">{{ '★' * rating }}</span><span class="stars-empty">{{ '☆' * (5 - rating) }}</span></span>
+    {% if show_value %}<span class="review-rating-value" aria-hidden="true">{{ rating }}/5</span>{% endif %}
+</span>
+{% endmacro %}
+
+{% macro publish_action(review) %}
+{% set label = 'Republish' if review.is_hidden else 'Publish' %}
+<form method="POST" action="{{ url_for('reviews.publish', review_id=review.id) }}"
+      data-confirm="{{ label }} {{ review.review_code }} by {{ review.customer_name }}? The review will become visible on the public website."
+      data-confirm-title="{{ label }} review?" data-confirm-label="{{ label }} review" data-confirm-tone="positive">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn product-btn-restore">{{ label }}</button>
+</form>
+{% endmacro %}
+
+{% macro hide_action(review) %}
+<form method="POST" action="{{ url_for('reviews.hide', review_id=review.id) }}"
+      data-confirm="Hide {{ review.review_code }} by {{ review.customer_name }}? It will remain in Review Management but will not be publicly visible."
+      data-confirm-title="Hide review?" data-confirm-label="Hide review" data-confirm-tone="danger">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn">Hide</button>
+</form>
+{% endmacro %}
+
+{% macro delete_action(review) %}
+<form method="POST" action="{{ url_for('reviews.delete', review_id=review.id) }}"
+      data-confirm="Move {{ review.review_code }} by {{ review.customer_name }} to Deleted Reviews? It will no longer be publicly visible."
+      data-confirm-title="Delete review?" data-confirm-label="Delete review" data-confirm-tone="danger">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn product-btn-danger">Delete</button>
+</form>
+{% endmacro %}
+
+{% macro restore_action(review) %}
+<form method="POST" action="{{ url_for('reviews.restore', review_id=review.id) }}"
+      data-confirm="Restore {{ review.review_code }} by {{ review.customer_name }} as pending? It will require publication before becoming publicly visible."
+      data-confirm-title="Restore review?" data-confirm-label="Restore review" data-confirm-tone="positive">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn product-btn-restore">Restore</button>
+</form>
+{% endmacro %}
+
+{% macro moderation_actions(review, show_view=false) %}
+{% if show_view %}<a class="btn" href="{{ url_for('reviews.view', review_id=review.id) }}">View</a>{% endif %}
+{% if review.is_deleted %}
+    {% if current_user.is_admin %}{{ restore_action(review) }}{% endif %}
+{% else %}
+    {% if review.is_pending or review.is_hidden %}{{ publish_action(review) }}{% endif %}
+    {% if review.is_pending or review.is_published %}{{ hide_action(review) }}{% endif %}
+    {% if current_user.is_admin %}{{ delete_action(review) }}{% endif %}
+{% endif %}
+{% endmacro %}
+
+{% macro empty_state(title, description, action_label='', action_url='') %}
+<div class="product-empty">
+    <div class="product-empty-icon">{{ icon('review') }}</div>
+    <h2>{{ title }}</h2>
+    <p>{{ description }}</p>
+    {% if action_url %}<a class="btn btn-primary" href="{{ action_url }}">{{ action_label }}</a>{% endif %}
+</div>
+{% endmacro %}

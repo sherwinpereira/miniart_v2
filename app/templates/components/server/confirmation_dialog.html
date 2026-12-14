@@ -1,0 +1,16 @@
+{% from 'components/server/icons.html' import icon %}
+<dialog class="confirmation-dialog" id="confirmation-dialog" aria-labelledby="confirmation-title" aria-describedby="confirmation-message" data-tone="neutral">
+    <div class="confirmation-content">
+        <button class="confirmation-close icon-button" type="button" data-confirm-cancel aria-label="Close confirmation">{{ icon('close') }}</button>
+        <div class="confirmation-icon" aria-hidden="true">
+            <span class="confirmation-warning">!</span>
+            <span class="confirmation-positive">{{ icon('check') }}</span>
+        </div>
+        <h2 id="confirmation-title">Confirm action</h2>
+        <p id="confirmation-message"></p>
+        <div class="confirmation-actions">
+            <button type="button" class="btn confirmation-cancel" data-confirm-cancel autofocus>Cancel</button>
+            <button type="button" class="btn confirmation-approve" id="confirmation-approve">Confirm</button>
+        </div>
+    </div>
+</dialog>

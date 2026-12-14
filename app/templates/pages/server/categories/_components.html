@@ -1,0 +1,35 @@
+{% from 'components/server/icons.html' import icon %}
+{% macro identity(category) %}
+<div class="product-identity">
+    {% set fallback = url_for('static', filename='images/miniart-placeholder.webp') %}
+    <img class="product-thumbnail" src="{{ category.image_url or fallback }}" data-category-fallback="{{ fallback }}" alt="" width="56" height="56" loading="lazy">
+    <div>
+        <a class="product-name" href="{{ url_for('categories.get_category', category_id=category.id) }}">{{ category.name }}</a>
+        <span class="product-code">{{ category.category_code }}</span>
+    </div>
+</div>
+{% endmacro %}
+{% macro delete_action(category) %}
+<form method="POST" action="{{ url_for('categories.delete_category', category_id=category.id) }}"
+    data-confirm="Move {{ category.name }} to Deleted Categories? Categories with associated products cannot be deleted."
+    data-confirm-title="Delete category?" data-confirm-label="Delete category" data-confirm-tone="danger">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn product-btn-danger">Delete</button>
+</form>
+{% endmacro %}
+{% macro restore_action(category) %}
+<form method="POST" action="{{ url_for('categories.restore_category', category_id=category.id) }}"
+    data-confirm="Restore {{ category.name }} to the catalogue as inactive?"
+    data-confirm-title="Restore category?" data-confirm-label="Restore category" data-confirm-tone="positive">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn product-btn-restore">Restore</button>
+</form>
+{% endmacro %}
+{% macro empty_state(title, description, action_label='', action_url='') %}
+<div class="product-empty">
+    <div class="product-empty-icon">{{ icon('layers') }}</div>
+    <h2>{{ title }}</h2>
+    <p>{{ description }}</p>
+    {% if action_url %}<a class="btn btn-primary" href="{{ action_url }}">{{ action_label }}</a>{% endif %}
+</div>
+{% endmacro %}

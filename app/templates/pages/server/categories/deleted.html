@@ -1,84 +1,41 @@
-
-{% extends 'layouts/server_base.html' %}
-
+{% extends 'pages/server/categories/_layout.html' %}
+{% from 'pages/server/products/_components.html' import status_badge %}
+{% from 'pages/server/categories/_components.html' import identity, restore_action, empty_state %}
+{% from 'components/server/audit.html' import audit_datetime %}
 {% block title %}Deleted Categories{% endblock %}
-
 {% block body %}
-
-<h1>Deleted Categories</h1>
-
-<a href="{{ url_for('categories.get_categories') }}">
-    Back to Categories
-</a>
-
-<hr>
-
-<p>Total Deleted Categories: {{ categories | length }}</p>
-
-<table border="1" cellpadding="8">
-
-    <thead>
-        <tr>
-            <th>Category Code</th>
-            <th>Name</th>
-            <th>Slug</th>
-            <th>Status</th>
-            <th>Deleted At</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-
-    <tbody>
-
-        {% for category in categories %}
-
-        <tr>
-
-            <td>{{ category.category_code }}</td>
-            <td>{{ category.name }}</td>
-            <td>{{ category.category_slug }}</td>
-            <td>{{ category.status }}</td>
-            <td>{{ category.updated_at }}</td>
-
-            <td>
-
-                <a href="{{ url_for(
-                    'categories.get_category',
-                    category_id=category.id
-                ) }}">
-                    View
-                </a>
-
-                <form method="POST"
-                      class="restore-category-form"
-                      action="{{ url_for(
-                          'categories.restore_category',
-                          category_id=category.id
-                      ) }}">
-
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-                    <button type="submit">Restore</button>
-
-                </form>
-
-            </td>
-
-        </tr>
-
-        {% else %}
-
-        <tr>
-            <td colspan="6">No deleted categories found.</td>
-        </tr>
-
-        {% endfor %}
-
-    </tbody>
-
-</table>
-
-<script src="{{ url_for('static', filename='js/server/categories.js') }}"
-        defer></script>
-
+<a class="product-back" href="{{ url_for('categories.get_categories') }}"><span aria-hidden="true">←</span> Categories</a>
+<div class="page-heading product-heading">
+    <div><h1>Deleted categories</h1><p>{{ categories|length }} deleted categor{{ 'y' if categories|length == 1 else 'ies' }} · Restored categories remain inactive until activated.</p></div>
+</div>
+{% if categories %}
+<section class="panel catalogue-panel" aria-label="Deleted categories">
+    <div class="catalogue-toolbar">
+        <div class="filter-field archive-search"><label for="category-search">Search deleted categories</label><input id="category-search" type="search" placeholder="Name, code or slug" autocomplete="off"></div>
+        <div class="catalogue-results">
+            <span id="category-result-count" aria-live="polite">Showing {{ categories|length }} of {{ categories|length }} categories</span>
+            <button type="button" class="product-reset" id="reset-category-search">Clear search</button>
+        </div>
+    </div>
+    <div class="product-table-scroll" role="region" aria-label="Deleted categories table" id="category-table-region" tabindex="0">
+        <table class="product-table category-table category-archive" id="categories-table" role="table">
+            <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Category</th><th scope="col" role="columnheader">Slug</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Deleted at</th><th scope="col" role="columnheader">Actions</th></tr></thead>
+            <tbody role="rowgroup">
+            {% for category in categories %}
+                <tr role="row" data-category-row data-name="{{ category.name|lower }}" data-code="{{ category.category_code|lower }}" data-slug="{{ category.category_slug|lower }}">
+                    <td role="cell" class="identity-cell">{{ identity(category) }}</td>
+                    <td role="cell" data-label="Slug"><span class="category-slug">{{ category.category_slug }}</span></td>
+                    <td role="cell" data-label="Status">{{ status_badge(category.status) }}</td>
+                    <td role="cell" data-label="Deleted at">{{ audit_datetime(category.updated_at, to_ist, true) }}</td>
+                    <td role="cell" class="actions-cell"><div class="product-actions"><a class="btn" href="{{ url_for('categories.get_category', category_id=category.id) }}">View</a>{{ restore_action(category) }}</div></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div id="category-no-results" class="category-empty" hidden>{{ empty_state('No matching categories', 'Try a different search.') }}</div>
+</section>
+{% else %}
+<section class="panel">{{ empty_state('No deleted categories', 'Categories you soft-delete will appear here.', 'Back to categories', url_for('categories.get_categories')) }}</section>
+{% endif %}
 {% endblock %}

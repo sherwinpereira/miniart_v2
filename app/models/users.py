@@ -17,6 +17,7 @@ class Users(UserMixin):
         self.status = data["status"]
         self.created_at = data["created_at"]
         self.updated_at = data["updated_at"]
+        self.session_version = data.get("session_version", 0)
 
     # Get users collection
     @staticmethod

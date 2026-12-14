@@ -1,104 +1,40 @@
 {% extends 'layouts/server_base.html' %}
-
+{% from 'pages/server/products/_components.html' import status_badge, identity, price, restore_action, empty_state %}
+{% from 'components/server/audit.html' import audit_datetime %}
 {% block title %}Deleted Products{% endblock %}
-
+{% block content_class %}products-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/server/products.css') }}">{% endblock %}
 {% block body %}
-
-<h1>Deleted Products</h1>
-
-<a href="{{ url_for('products.index') }}">
-    Back to Products
-</a>
-
-<p>Total Deleted Products: {{ products|length }}</p>
-
+<a class="product-back" href="{{ url_for('products.index') }}"><span aria-hidden="true">←</span> Products</a>
+<div class="page-heading product-heading">
+    <div><h1>Deleted products</h1><p>{{ products|length }} deleted products · Restored products remain inactive until activated.</p></div>
+</div>
 {% if products %}
-
-<table>
-
-    <thead>
-        <tr>
-            <th>Image</th>
-            <th>Product Code</th>
-            <th>Name</th>
-            <th>Price</th>
-            <th>Status</th>
-            <th>Deleted At</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-
-    <tbody>
-
-        {% for product in products %}
-
-        <tr>
-
-            <td>
-                {% if product.primary_image %}
-
-                    <img
-                        src="{{ product.primary_image }}"
-                        alt="{{ product.name }}"
-                        width="80"
-                    >
-
-                {% else %}
-                    No Image
-                {% endif %}
-            </td>
-
-            <td>{{ product.product_code }}</td>
-
-            <td>{{ product.name }}</td>
-
-            <td>₹{{ product.price }}</td>
-
-            <td>{{ product.status|capitalize }}</td>
-
-            <td>
-                {{ product.updated_at.strftime('%d %b %Y, %H:%M') }} UTC
-            </td>
-
-            <td>
-
-                <a href="{{ url_for('products.view', product_id=product.id) }}">
-                    View
-                </a>
-
-                <form
-                    method="POST"
-                    action="{{ url_for('products.restore', product_id=product.id) }}"
-                    data-confirm="Restore this product as inactive?"
-                    style="display: inline;"
-                >
-
-                    {% if csrf_token is defined %}
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    {% endif %}
-
-                    <button type="submit">
-                        Restore
-                    </button>
-
-                </form>
-
-            </td>
-
-        </tr>
-
-        {% endfor %}
-
-    </tbody>
-
-</table>
-
+<section class="panel catalogue-panel" aria-label="Deleted products">
+    <div class="catalogue-toolbar">
+        <div class="filter-field archive-search"><label for="deleted-product-search">Search deleted products</label><input id="deleted-product-search" type="search" placeholder="Name or product code" autocomplete="off"></div>
+        <div class="catalogue-results"><span id="deleted-result-count" aria-live="polite">Showing {{ products|length }} of {{ products|length }} products</span><button type="button" class="product-reset" id="reset-deleted-search">Clear search</button></div>
+    </div>
+    <div class="product-table-scroll" role="region" aria-label="Deleted products table" tabindex="0">
+        <table id="deleted-products-table" class="product-table archive-table" role="table">
+            <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Product</th><th scope="col" role="columnheader">Selling price</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Deleted at</th><th scope="col" role="columnheader">Actions</th></tr></thead>
+            <tbody role="rowgroup">
+                {% for product in products %}
+                <tr role="row" data-deleted-row data-name="{{ product.name|lower }}" data-code="{{ product.product_code|lower }}">
+                    <td role="cell" class="identity-cell">{{ identity(product) }}</td>
+                    <td role="cell" data-label="Selling price">{{ price(product) }}</td>
+                    <td role="cell" data-label="Status">{{ status_badge(product.status) }}</td>
+                    <td role="cell" data-label="Deleted at">{{ audit_datetime(product.updated_at, to_ist, true) }}</td>
+                    <td role="cell" class="actions-cell"><div class="product-actions"><a class="btn" href="{{ url_for('products.view', product_id=product.id) }}">View</a>{{ restore_action(product) }}</div></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div id="no-deleted-results" hidden>{{ empty_state('No matching products', 'Try a different search.') }}</div>
+</section>
 {% else %}
-
-    <p>No deleted products found.</p>
-
+<section class="panel">{{ empty_state('No deleted products', 'Products you soft-delete will appear here.', 'Back to products', url_for('products.index')) }}</section>
 {% endif %}
-
-<script src="{{ url_for('static', filename='js/server/products.js') }}" defer></script>
-
 {% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/server/products.js') }}" defer></script>{% endblock %}

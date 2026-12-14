@@ -1,0 +1,72 @@
+{% from 'components/server/icons.html' import icon %}
+{% set selected_status = request.form.get('status', category.status if category else 'active') %}
+{% set max_bytes = config.get('MAX_IMAGE_SIZE', 5242880) %}
+<form method="POST" enctype="multipart/form-data" id="category-form" class="product-form-layout"
+      action="{{ url_for('categories.edit_category', category_id=category.id) if category else url_for('categories.create_category') }}"
+      data-max-image-size="{{ max_bytes }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="product-form-main">
+        <section class="panel product-form-panel">
+            <header class="product-section-heading"><h2>Category information</h2><p>Details shown in the catalogue.</p></header>
+            <div class="product-field">
+                <label for="name">Category name <span class="required-marker">*</span></label>
+                <input type="text" id="name" name="name" required value="{{ request.form.get('name', category.name if category else '') }}" placeholder="e.g. Resin keepsakes">
+                <small class="product-field-hint">The category slug is generated automatically from its name.</small>
+            </div>
+            <div class="product-field">
+                <label for="description">Description</label>
+                <textarea id="description" name="description" rows="4" placeholder="Describe the handmade products in this category.">{{ request.form.get('description', category.description or '' if category else '') }}</textarea>
+            </div>
+        </section>
+        <section class="panel product-form-panel">
+            <header class="product-section-heading image-section-heading"><div><h2>Category image</h2><p>Optional · Upload one cover image or use an HTTPS image URL.</p></div></header>
+            {% if category and category.image_url %}
+            <div class="category-current-image" id="category-current-image">
+                <img src="{{ category.image_url }}" data-category-fallback="{{ url_for('static', filename='images/miniart-placeholder.webp') }}" alt="{{ category.name }}">
+                <div><strong>Current image</strong><label class="category-remove-control"><input type="checkbox" id="remove-image" name="remove_image" {% if request.form.get('remove_image') == 'on' %}checked{% endif %}> Remove current image</label><small class="product-field-hint">Leave image inputs empty to keep it.</small></div>
+            </div>
+            {% endif %}
+            <div class="file-upload" id="category-upload-area">
+                <span class="upload-icon">{{ icon('plus') }}</span>
+                <label for="image">{{ 'Upload replacement image' if category and category.image_url else 'Choose category image' }}</label>
+                <p>Select one file.</p>
+                <small>JPG, JPEG, PNG, WebP · Up to {{ '%g'|format(max_bytes / 1048576) }} MB</small>
+                <input type="file" id="image" name="image" accept=".jpg,.jpeg,.png,.webp" aria-describedby="category-image-error">
+            </div>
+            <div class="category-image-preview" id="category-image-preview" hidden>
+                <img id="imagePreview" alt="New category image preview">
+                <div><strong>New image</strong><small id="category-preview-filename"></small><button type="button" class="product-reset" id="clear-category-image">Remove selected file</button></div>
+            </div>
+            <div class="product-field category-url-field">
+                <label for="image_url">{{ 'Or use a replacement image URL' if category and category.image_url else 'Or use an existing image URL' }}</label>
+                <input type="url" id="image_url" name="image_url" placeholder="https://..." value="{{ request.form.get('image_url', '') }}" aria-describedby="category-image-error">
+            </div>
+            <p id="category-image-error" role="alert" class="product-form-error"></p>
+            {% if category and category.image_url %}<p class="product-field-hint category-image-note">Choose only one image operation: upload, URL, or removal. Changes are applied when you save.</p>{% endif %}
+        </section>
+    </div>
+    <aside class="product-form-side">
+        <section class="panel product-form-panel">
+            <header class="product-section-heading"><h2>Visibility</h2></header>
+            <div class="product-field">
+                <label for="status">Status <span class="required-marker">*</span></label>
+                <select id="status" name="status" required>
+                    <option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active</option>
+                    <option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>Inactive</option>
+                </select>
+                <p class="product-field-hint">Only active categories are available when adding new products.</p>
+            </div>
+        </section>
+        {% if category %}
+        <section class="panel product-form-panel metadata-panel">
+            <header class="product-section-heading"><h2>Category reference</h2></header>
+            <dl><div><dt>Code</dt><dd>{{ category.category_code }}</dd></div><div><dt>Current slug</dt><dd>{{ category.category_slug }}</dd></div></dl>
+        </section>
+        {% endif %}
+        <section class="panel product-form-panel save-panel">
+            <button type="submit" class="btn btn-primary" id="submit-category">{{ 'Save changes' if category else 'Create category' }}</button>
+            <a class="btn" href="{{ url_for('categories.get_categories') }}">Cancel</a>
+            <small>Fields marked * are required.</small>
+        </section>
+    </aside>
+</form>

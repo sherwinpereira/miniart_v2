@@ -1,27 +1,38 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{% block title %}Dashboard{% endblock %}</title>
-    
-    <!-- Tailwind CDN -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Dashboard{% endblock %} | MINIART</title>
+    <link rel="icon" href="{{ url_for('static', filename='images/miniart-favicon.ico') }}">
+    <!-- Tailwind browser build is for development; compile locally for production. -->
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/server/base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/server/confirmation_dialog.css') }}">
+    {% block extra_css %}{% endblock %}
 </head>
+<body class="server-body">
+    <a class="skip-link" href="#main-content">Skip to content</a>
 
-<body>
-    {% include "components/flash_message.html" %}
-    
-    <div>
-        <h1 class="text-3xl font-bold underline">
-            Dashboard Page
-        </h1>
+    <div class="app-shell">
+        {% include "components/server/sidebar.html" %}
+        <div id="sidebar-overlay" class="sidebar-overlay" hidden></div>
 
-        {% block body %}
-        {% endblock %}
+        <div id="workspace" class="workspace">
+            {% set server_page_title = self.title() | striptags %}
+            {% include "components/server/header.html" %}
+            <main id="main-content" tabindex="-1" class="workspace-content {% block content_class %}legacy-page{% endblock %}">
+                {% block body %}{% endblock %}
+            </main>
+
+        </div>
     </div>
 
-    <!-- Project JS -->
-    <script src="{{ url_for('static', filename='js/shared/flash_message.js') }}"></script>
+    {% include "components/server/flash_message.html" %}
+    {% include "components/server/confirmation_dialog.html" %}
+    <script src="{{ url_for('static', filename='js/shared/flash_message.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/server/base.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/server/confirmation_dialog.js') }}" defer></script>
+    {% block extra_js %}{% endblock %}
 </body>
 </html>

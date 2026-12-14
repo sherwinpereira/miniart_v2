@@ -1,0 +1,23 @@
+{% macro icon(name, class_name='icon') -%}
+<svg class="{{ class_name }}" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    {% if name == 'dashboard' %}<rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/>
+    {% elif name == 'package' %}<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="M3 8v8l9 5 9-5V8M12 13v8M7.5 5.5l9 5"/>
+    {% elif name == 'check' %}<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/>
+    {% elif name == 'layers' %}<path d="m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5"/>
+    {% elif name == 'palette' %}<path d="M12 3a9 9 0 0 0 0 18h1.2a1.8 1.8 0 0 0 1.3-3l-.4-.4a1.4 1.4 0 0 1 1-2.4H17a4 4 0 0 0 4-4C21 6.7 17 3 12 3Z"/><path d="M7.5 10h.01M10 6.7h.01M15 7h.01M18 10.5h.01" stroke-width="3"/>
+    {% elif name == 'review' %}<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4 8.5 8.5 0 0 1 17 0Z"/><path d="M8 10h9M8 14h5"/>
+    {% elif name == 'star' %}<path d="m12 3 2.7 5.8 6.3.8-4.6 4.5 1.1 6.3-5.5-3-5.5 3 1.1-6.3L3 9.6l6.3-.8L12 3Z"/>
+    {% elif name == 'users' %}<circle cx="9" cy="8" r="3.5"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M17 4a3.5 3.5 0 0 1 0 7M18 14a5 5 0 0 1 4 5v2"/>
+    {% elif name == 'user' %}<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>
+    {% elif name == 'lock' %}<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4M12 15v2"/>
+    {% elif name == 'logout' %}<path d="M10 17l5-5-5-5M15 12H3M13 3h5a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-5"/>
+    {% elif name == 'menu' %}<path d="M4 6h16M4 12h16M4 18h16"/>
+    {% elif name == 'close' %}<path d="m6 6 12 12M18 6 6 18"/>
+    {% elif name == 'chevron' %}<path d="m7 10 5 5 5-5"/>
+    {% elif name == 'external' %}<path d="M13 5h6v6M19 5l-9 9M19 14v5H5V5h5"/>
+    {% elif name == 'arrow' %}<path d="M5 12h14m-5-5 5 5-5 5"/>
+    {% elif name == 'plus' %}<path d="M12 5v14M5 12h14"/>
+    {% elif name == 'clock' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+    {% endif %}
+</svg>
+{%- endmacro %}

@@ -1,0 +1,10 @@
+{% extends 'layouts/server_base.html' %}
+{% block content_class %}customized-products-page{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/server/products.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/server/customized_products.css') }}">
+{% endblock %}
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/server/products.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/server/customized_products.js') }}" defer></script>
+{% endblock %}

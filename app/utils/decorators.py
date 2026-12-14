@@ -27,7 +27,7 @@ def admin_required(func):
     def decorated_function(*args, **kwargs):
 
         # Check administrator permissions
-        if not current_user.is_admin:
+        if not current_user.is_admin or not current_user.is_active:
             abort(403)
 
         return func(*args, **kwargs)

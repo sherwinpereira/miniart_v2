@@ -1,108 +1,37 @@
-{% extends 'layouts/server_base.html' %}
-
+{% extends 'pages/server/reviews/_layout.html' %}
+{% from 'pages/server/products/_components.html' import status_badge %}
+{% from 'pages/server/reviews/_components.html' import identity, rating_stars, moderation_actions, empty_state with context %}
+{% from 'components/server/audit.html' import audit_datetime %}
 {% block title %}Deleted Reviews{% endblock %}
-
 {% block body %}
-
-<h1>Deleted Reviews</h1>
-
-<a href="{{ url_for('reviews.index') }}">
-    Back to Reviews
-</a>
-
-<p>Total Deleted Reviews: {{ reviews|length }}</p>
-
+<a class="product-back" href="{{ url_for('reviews.index') }}"><span aria-hidden="true">←</span> Reviews</a>
+<div class="page-heading product-heading"><div><h1>Deleted reviews</h1><p>{{ reviews|length }} deleted review{{ '' if reviews|length == 1 else 's' }} · Restored reviews return to pending.</p></div></div>
 {% if reviews %}
-
-<table>
-
-    <thead>
-        <tr>
-            <th>Review Code</th>
-            <th>Customer Name</th>
-            <th>Rating</th>
-            <th>Comment</th>
-            <th>Status</th>
-            <th>Deleted At</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-
-    <tbody>
-
-        {% for review in reviews %}
-
-        <tr>
-
-            <td>{{ review.review_code }}</td>
-
-            <td>{{ review.customer_name }}</td>
-
-            <td>
-
-                <span
-                    class="review-stars"
-                    aria-label="{{ review.rating }} out of 5 stars"
-                >
-                    {{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}
-                </span>
-
-                ({{ review.rating }}/5)
-
-            </td>
-
-            <td>
-                {{ review.comment|truncate(100, true, '...') }}
-            </td>
-
-            <td>
-                {{ review.status|capitalize }}
-            </td>
-
-            <td>
-                {{ review.updated_at.strftime('%d %b %Y, %H:%M') }}
-                UTC
-            </td>
-
-            <td>
-
-                <a href="{{ url_for('reviews.view', review_id=review.id) }}">
-                    View
-                </a>
-
-                <form
-                    method="POST"
-                    action="{{ url_for('reviews.restore', review_id=review.id) }}"
-                    data-confirm="Restore this review as pending?"
-                    style="display: inline;"
-                >
-
-                    {% if csrf_token is defined %}
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    {% endif %}
-
-                    <button type="submit">
-                        Restore
-                    </button>
-
-                </form>
-
-            </td>
-
-        </tr>
-
-        {% endfor %}
-
-    </tbody>
-
-</table>
-
+<section class="panel catalogue-panel" aria-label="Deleted reviews">
+    <div class="catalogue-toolbar">
+        <div class="filter-field archive-search"><label for="deleted-review-search">Search deleted reviews</label><input type="search" id="deleted-review-search" placeholder="Customer, code or comment" autocomplete="off"></div>
+        <div class="catalogue-results"><span id="deleted-review-count" aria-live="polite">Showing {{ reviews|length }} of {{ reviews|length }} reviews</span><button class="product-reset" type="button" id="reset-deleted-review-search">Clear search</button></div>
+    </div>
+    <div class="product-table-scroll review-table-scroll" role="region" aria-label="Deleted reviews table" tabindex="0">
+        <table id="deleted-reviews-table" class="product-table review-table review-archive" role="table">
+            <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Customer</th><th scope="col" role="columnheader">Rating</th><th scope="col" role="columnheader">Comment</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Deleted at</th><th scope="col" role="columnheader">Actions</th></tr></thead>
+            <tbody role="rowgroup">
+                {% for review in reviews %}
+                <tr role="row" data-deleted-review-row data-code="{{ review.review_code|lower }}" data-name="{{ review.customer_name|lower }}" data-comment="{{ review.comment|lower }}">
+                    <td role="cell" class="identity-cell">{{ identity(review) }}</td>
+                    <td role="cell" data-label="Rating">{{ rating_stars(review.rating) }}</td>
+                    <td role="cell" data-label="Comment" class="review-comment-cell"><p>{{ review.comment|truncate(115, true, '…') }}</p></td>
+                    <td role="cell" data-label="Status">{{ status_badge(review.status) }}</td>
+                    <td role="cell" data-label="Deleted at" class="review-date-cell">{{ audit_datetime(review.updated_at, to_ist, true) }}</td>
+                    <td role="cell" class="actions-cell"><div class="product-actions review-actions">{{ moderation_actions(review, true) }}</div></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div id="no-deleted-results" hidden>{{ empty_state('No matching deleted reviews', 'Try a different search.') }}</div>
+</section>
 {% else %}
-
-    <p>No deleted reviews found.</p>
-
+<section class="panel">{{ empty_state('No deleted reviews', 'Reviews you soft-delete will appear here.', 'Back to reviews', url_for('reviews.index')) }}</section>
 {% endif %}
-
-<script src="{{ url_for('static', filename='js/server/reviews.js') }}" defer></script>
-
 {% endblock %}

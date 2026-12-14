@@ -1,0 +1,7 @@
+{% extends 'layouts/server_base.html' %}
+{% block content_class %}reviews-page{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/server/products.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/server/reviews.css') }}">
+{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/server/reviews.js') }}" defer></script>{% endblock %}

@@ -1,27 +1,7 @@
-{% extends 'layouts/server_base.html' %}
-
+{% extends 'pages/server/customized_products/_layout.html' %}
 {% block title %}Edit Customized Product{% endblock %}
-
 {% block body %}
-
-<h1>Edit Customized Product</h1>
-
-<p>
-    Customized Product Code:
-    {{ customized_product.customized_product_code }}
-</p>
-
-<p>
-    Customized Product Slug:
-    {{ customized_product.customized_product_slug }}
-</p>
-
-<a href="{{ url_for('customized_products.index') }}">
-    Back to Customized Products
-</a>
-
+<a class="product-back" href="{{ url_for('customized_products.index') }}"><span aria-hidden="true">←</span> Customized products</a>
+<div class="page-heading product-heading"><div><h1>Edit customized product</h1><p>{{ customized_product.name }} · {{ customized_product.customized_product_code }}</p></div></div>
 {% include 'pages/server/customized_products/_form.html' %}
-
-<script src="{{ url_for('static', filename='js/server/customized_products.js') }}" defer></script>
-
 {% endblock %}

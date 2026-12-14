@@ -20,6 +20,7 @@ from ..utils.cloudinary_utils import (
 from ..utils.decorators import admin_required, active_user_required
 
 from ..models import CustomizedProducts
+from ..utils.audit_utils import get_audit_users, to_ist
 
 
 customized_products = Blueprint("customized_products", __name__)
@@ -52,9 +53,16 @@ def view(customized_product_id):
     if customized_product.is_deleted and not current_user.is_admin:
         abort(404)
 
+    audit_users = get_audit_users(
+        customized_product.created_by, customized_product.updated_by
+    )
+
     return render_template(
         "pages/server/customized_products/view.html",
-        customized_product=customized_product
+        customized_product=customized_product,
+        created_by_user=audit_users.get(str(customized_product.created_by)),
+        updated_by_user=audit_users.get(str(customized_product.updated_by)),
+        to_ist=to_ist
     )
 
 
@@ -394,7 +402,8 @@ def deleted():
 
     return render_template(
         "pages/server/customized_products/deleted.html",
-        customized_products=deleted_customized_products
+        customized_products=deleted_customized_products,
+        to_ist=to_ist
     )
 
 

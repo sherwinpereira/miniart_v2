@@ -1,140 +1,62 @@
-
-{% extends 'layouts/server_base.html' %}
-
+{% extends 'pages/server/categories/_layout.html' %}
+{% from 'components/server/icons.html' import icon %}
+{% from 'pages/server/products/_components.html' import status_badge %}
+{% from 'pages/server/categories/_components.html' import restore_action, delete_action %}
+{% from 'components/server/audit.html' import audit_identity, audit_datetime %}
 {% block title %}Category Details{% endblock %}
-
 {% block body %}
-
-<h1>Category Details</h1>
-
-{% if category.status == 'deleted' %}
-
-    <a href="{{ url_for('categories.get_deleted_categories') }}">
-        Back to Deleted Categories
-    </a>
-
-{% else %}
-
-    <a href="{{ url_for('categories.get_categories') }}">
-        Back to Categories
-    </a>
-
-{% endif %}
-
-<hr>
-
-<!-- Category Image -->
-<h2>Category Image</h2>
-
-{% if category.image_url %}
-
-    <img src="{{ category.image_url }}"
-         alt="{{ category.name }}"
-         width="250"
-         height="250"
-         style="object-fit: contain;">
-
-{% else %}
-
-    <p>No image available.</p>
-
-{% endif %}
-
-<hr>
-
-<p><strong>Object ID:</strong> {{ category.id }}</p>
-
-<p><strong>Category Code:</strong> {{ category.category_code }}</p>
-
-<p><strong>Name:</strong> {{ category.name }}</p>
-
-<p><strong>Slug:</strong> {{ category.category_slug }}</p>
-
-<p><strong>Description:</strong> {{ category.description or '-' }}</p>
-
-<p>
-    <strong>Image URL:</strong>
-
-    {% if category.image_url %}
-
-        <a href="{{ category.image_url }}"
-           target="_blank"
-           rel="noopener noreferrer">
-            View Original Image
-        </a>
-
-    {% else %}
-
-        -
-
-    {% endif %}
-</p>
-
-<p>
-    <strong>Image Public ID:</strong>
-    {{ category.image_public_id or '-' }}
-</p>
-
-<p><strong>Status:</strong> {{ category.status }}</p>
-
-<hr>
-
-<h2>Audit Details</h2>
-
-<p><strong>Created By:</strong> {{ category.created_by }}</p>
-
-<p><strong>Updated By:</strong> {{ category.updated_by }}</p>
-
-<p><strong>Created At:</strong> {{ category.created_at }}</p>
-
-<p><strong>Updated At:</strong> {{ category.updated_at }}</p>
-
-<hr>
-
-{% if category.status != 'deleted' %}
-
-    <a href="{{ url_for(
-        'categories.edit_category',
-        category_id=category.id
-    ) }}">
-        Edit Category
-    </a>
-
-    {% if current_user.is_admin %}
-
-        <form method="POST"
-              class="delete-category-form"
-              action="{{ url_for(
-                  'categories.delete_category',
-                  category_id=category.id
-              ) }}">
-
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-            <button type="submit">Delete Category</button>
-
-        </form>
-
-    {% endif %}
-
-{% elif current_user.is_admin %}
-
-    <form method="POST"
-          class="restore-category-form"
-          action="{{ url_for(
-              'categories.restore_category',
-              category_id=category.id
-          ) }}">
-
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-        <button type="submit">Restore Category</button>
-
-    </form>
-
-{% endif %}
-
-<script src="{{ url_for('static', filename='js/server/categories.js') }}"
-        defer></script>
-
+{% set deleted = category.status == 'deleted' %}
+<a class="product-back" href="{{ url_for('categories.get_deleted_categories') if deleted else url_for('categories.get_categories') }}"><span aria-hidden="true">←</span> {{ 'Deleted categories' if deleted else 'Categories' }}</a>
+<div class="page-heading product-heading">
+    <div><h1>{{ category.name }}</h1><div class="detail-heading-meta"><span>{{ category.category_code }}</span>{{ status_badge(category.status) }}</div></div>
+    <div class="product-heading-actions">
+        {% if not deleted %}
+        <a class="btn btn-primary" href="{{ url_for('categories.edit_category', category_id=category.id) }}">Edit category</a>
+        {% if current_user.is_admin %}{{ delete_action(category) }}{% endif %}
+        {% elif current_user.is_admin %}{{ restore_action(category) }}{% endif %}
+    </div>
+</div>
+{% if deleted %}<div class="deleted-notice">This category is deleted. Restoring it will set its status to inactive.</div>{% endif %}
+<div class="product-detail-layout category-detail-layout">
+    <section class="panel product-detail-panel">
+        <header class="product-section-heading"><h2>Category image</h2></header>
+        {% set fallback = url_for('static', filename='images/miniart-placeholder.webp') %}
+        <div class="gallery-main category-gallery">
+            {% if category.image_url %}
+            <a href="{{ category.image_url }}" target="_blank" rel="noopener noreferrer" aria-label="Open original category image"><img src="{{ category.image_url }}" data-category-fallback="{{ fallback }}" alt="{{ category.name }}"></a>
+            {% else %}<img src="{{ fallback }}" alt="No category image available">{% endif %}
+        </div>
+        {% if category.image_url %}<div class="gallery-caption"><span>Category cover image</span><a class="product-inline-link" href="{{ category.image_url }}" target="_blank" rel="noopener noreferrer">Open original</a></div>
+        {% else %}<p class="gallery-caption">No category image uploaded.</p>{% endif %}
+    </section>
+    <div class="detail-information">
+        <section class="panel product-detail-panel">
+            <header class="product-section-heading"><h2>Category information</h2></header>
+            <dl class="product-detail-data">
+                <div><dt>Name</dt><dd>{{ category.name }}</dd></div>
+                <div><dt>Category code</dt><dd>{{ category.category_code }}</dd></div>
+                <div><dt>Slug</dt><dd>{{ category.category_slug }}</dd></div>
+                <div><dt>Status</dt><dd>{{ status_badge(category.status) }}</dd></div>
+            </dl>
+            <div class="product-description"><h3>Description</h3><p>{{ category.description or 'No description provided.' }}</p></div>
+        </section>
+        <section class="panel product-detail-panel">
+            <header class="product-section-heading"><h2>Associated products</h2></header>
+            <div class="category-product-summary">
+                <span class="product-empty-icon">{{ icon('package') }}</span>
+                <div><strong>{{ product_count }}</strong><p>Non-deleted product{{ '' if product_count == 1 else 's' }}</p></div>
+            </div>
+            {% if product_count > 0 and not deleted %}<p class="category-associated-hint">A category with associated products cannot be deleted.</p>{% endif %}
+        </section>
+    </div>
+</div>
+<section class="panel product-detail-panel audit-panel">
+    <header class="product-section-heading"><h2>Audit information</h2></header>
+    <dl class="product-detail-data audit-data">
+        <div><dt>Created by</dt><dd>{{ audit_identity(created_by_user) }}</dd></div>
+        <div><dt>Created at</dt><dd>{{ audit_datetime(category.created_at, to_ist) }}</dd></div>
+        <div><dt>Updated by</dt><dd>{{ audit_identity(updated_by_user) }}</dd></div>
+        <div><dt>Updated at</dt><dd>{{ audit_datetime(category.updated_at, to_ist) }}</dd></div>
+    </dl>
+</section>
 {% endblock %}

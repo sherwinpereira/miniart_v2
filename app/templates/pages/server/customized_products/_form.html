@@ -1,183 +1,76 @@
-<form method="POST"
-      enctype="multipart/form-data"
-      id="customized-product-form"
-      data-max-images="{{ config.get('MAX_CUSTOMIZED_PRODUCT_IMAGES', 5) }}"
-      data-max-image-size="{{ config.get('MAX_IMAGE_SIZE', 5242880) }}">
-
-    {% if csrf_token is defined %}
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    {% endif %}
-
-    <!-- Customized product name -->
-    <div>
-        <label for="name">Customized Product Name *</label>
-
-        <input
-            type="text"
-            id="name"
-            name="name"
-            value="{{ request.form.get('name', customized_product.name if customized_product else '') }}"
-            required
-        >
-    </div>
-
-    <!-- Customized product description -->
-    <div>
-        <label for="description">Description</label>
-
-        <textarea
-            id="description"
-            name="description"
-            rows="5"
-        >{{ request.form.get('description', customized_product.description if customized_product else '') }}</textarea>
-    </div>
-
-    <!-- Existing images (edit mode only) -->
-    {% if customized_product and customized_product.images %}
-
-        <div>
-            <h3>Current Images</h3>
-
-            <p>Select the images you want to remove.</p>
-
-            <div id="existing-images">
-
-                {% for image in customized_product.images %}
-
-                    <div class="existing-image"
-                         data-public-id="{{ image.image_public_id }}">
-
-                        <img
-                            src="{{ image.image_url }}"
-                            alt="{{ customized_product.name }} - Image {{ loop.index }}"
-                            width="150"
-                            loading="lazy"
-                        >
-
-                        {% if loop.first %}
-                            <p>Primary Image</p>
-                        {% endif %}
-
-                        <label>
-                            <input
-                                type="checkbox"
-                                name="remove_images"
-                                value="{{ image.image_public_id }}"
-                                {% if image.image_public_id in request.form.getlist('remove_images') %}
-                                    checked
-                                {% endif %}
-                            >
-
-                            Remove Image
-                        </label>
-
-                    </div>
-
-                {% endfor %}
-
+{% from 'components/server/icons.html' import icon %}
+{% set item = customized_product %}
+{% set max_images = config.get('MAX_CUSTOMIZED_PRODUCT_IMAGES', 5) %}
+{% set max_image_size = config.get('MAX_IMAGE_SIZE', 5242880) %}
+{% set selected_status = request.form.get('status', item.status if item else 'active') %}
+{% set is_featured = request.form.get('is_featured') == 'on' if request.method == 'POST' else (item.is_featured if item else false) %}
+<form method="POST" enctype="multipart/form-data" id="customized-product-form" class="product-form-layout"
+      data-max-images="{{ max_images }}" data-max-image-size="{{ max_image_size }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="product-form-main">
+        <section class="panel product-form-panel">
+            <header class="product-section-heading"><h2>Customized product information</h2></header>
+            <div class="product-field">
+                <label for="name">Customized product name <span class="required-marker">*</span></label>
+                <input type="text" id="name" name="name" value="{{ request.form.get('name', item.name if item else '') }}" placeholder="e.g. Personalised resin keepsake" required>
             </div>
-        </div>
-
-    {% endif %}
-
-    <!-- New images -->
-    <div>
-        <label for="images">
-
-            {% if customized_product %}
-                Add New Images
-            {% else %}
-                Customized Product Images
+            <div class="product-field">
+                <label for="description">Description</label>
+                <textarea id="description" name="description" rows="5" placeholder="Describe the design, materials and personalisation.">{{ request.form.get('description', item.description or '' if item else '') }}</textarea>
+            </div>
+        </section>
+        <section class="panel product-form-panel">
+            <header class="product-section-heading image-section-heading"><div><h2>Showcase images</h2><p>The first retained or uploaded image is the primary image.</p></div><span class="image-count" id="image-count" aria-live="polite">{{ item.images|length if item else 0 }} / {{ max_images }} images</span></header>
+            {% if item and item.images %}
+            <h3 class="image-subheading">Current images</h3>
+            <div class="image-grid" id="existing-images">
+                {% for image in item.images %}
+                <div class="existing-image image-tile" data-public-id="{{ image.image_public_id }}">
+                    <div class="image-tile-visual">
+                        <img src="{{ image.image_url }}" data-fallback="{{ url_for('static', filename='images/miniart-placeholder.webp') }}" alt="{{ item.name }} – image {{ loop.index }}" loading="lazy">
+                        <span class="image-primary" {% if not loop.first %}hidden{% endif %}>Primary</span>
+                    </div>
+                    <label class="image-remove"><input type="checkbox" name="remove_images" value="{{ image.image_public_id }}" {% if image.image_public_id in request.form.getlist('remove_images') %}checked{% endif %}> Remove image</label>
+                </div>
+                {% endfor %}
+            </div>
+            <p class="product-field-hint image-removal-hint">Selected images are removed only when the update succeeds.</p>
             {% endif %}
-
-        </label>
-
-        <input
-            type="file"
-            id="images"
-            name="images"
-            accept=".jpg,.jpeg,.png,.webp"
-            multiple
-        >
-
-        <small>
-            Maximum {{ config.get('MAX_CUSTOMIZED_PRODUCT_IMAGES', 5) }}
-            images per customized product.
-
-            JPG, JPEG, PNG and WEBP supported.
-
-            Maximum {{ config.get('MAX_IMAGE_SIZE', 5242880) // 1048576 }}
-            MB per image.
-        </small>
-
-        <p id="image-count" aria-live="polite"></p>
-
-        <p id="image-error" role="alert"></p>
-
-        <!-- New image previews -->
-        <div id="image-preview"></div>
+            <div class="file-upload" id="customized-product-upload-area">
+                <span class="upload-icon">{{ icon('plus') }}</span>
+                <label for="images">{{ 'Add new images' if item else 'Choose showcase images' }}</label>
+                <p>Drag and drop files here or choose files below.</p>
+                <small>JPG, JPEG, PNG, WebP · Up to {{ '%g'|format(max_image_size / 1048576) }} MB each</small>
+                <input type="file" id="images" name="images" accept=".jpg,.jpeg,.png,.webp" multiple aria-describedby="image-count image-error">
+            </div>
+            <div class="image-grid" id="image-preview"></div>
+            <p id="image-error" role="alert" class="product-form-error"></p>
+            <p class="product-field-hint">Active customized products need at least one image. The maximum is {{ max_images }} images.</p>
+        </section>
     </div>
-
-    <!-- Featured customized product -->
-    <div>
-        <label>
-            <input
-                type="checkbox"
-                name="is_featured"
-                id="is_featured"
-
-                {% if request.method == 'POST' %}
-                    {% if request.form.get('is_featured') == 'on' %}
-                        checked
-                    {% endif %}
-                {% elif customized_product and customized_product.is_featured %}
-                    checked
-                {% endif %}
-            >
-
-            Featured Customized Product
-        </label>
-    </div>
-
-    <!-- Customized product status -->
-    <div>
-        <label for="status">Status *</label>
-
-        {% set selected_status = request.form.get(
-            'status',
-            customized_product.status if customized_product else 'active'
-        ) %}
-
-        <select id="status" name="status" required>
-
-            <option value="active"
-                {% if selected_status == 'active' %}selected{% endif %}>
-                Active
-            </option>
-
-            <option value="inactive"
-                {% if selected_status == 'inactive' %}selected{% endif %}>
-                Inactive
-            </option>
-
-        </select>
-    </div>
-
-    <!-- Form actions -->
-    <div>
-        <button type="submit" id="submit-customized-product">
-
-            {% if customized_product %}
-                Update Customized Product
-            {% else %}
-                Create Customized Product
-            {% endif %}
-
-        </button>
-
-        <a href="{{ url_for('customized_products.index') }}">
-            Cancel
-        </a>
-    </div>
-
+    <aside class="product-form-side">
+        <section class="panel product-form-panel">
+            <header class="product-section-heading"><h2>Visibility</h2></header>
+            <div class="product-field">
+                <label for="status">Status <span class="required-marker">*</span></label>
+                <select id="status" name="status" required><option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active</option><option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>Inactive</option></select>
+                <p class="product-field-hint" id="status-help">Active customized products are visible in the showcase.</p>
+            </div>
+            <label class="featured-control">
+                <input type="checkbox" name="is_featured" id="is_featured" {% if is_featured %}checked{% endif %}>
+                <span><strong>Featured customized product</strong><small>Mark this creation for featured placement.</small></span>
+            </label>
+        </section>
+        {% if item %}
+        <section class="panel product-form-panel metadata-panel">
+            <header class="product-section-heading"><h2>Product reference</h2></header>
+            <dl><div><dt>Code</dt><dd>{{ item.customized_product_code }}</dd></div><div><dt>Current slug</dt><dd>{{ item.customized_product_slug }}</dd></div></dl>
+        </section>
+        {% endif %}
+        <section class="panel product-form-panel save-panel">
+            <button type="submit" class="btn btn-primary" id="submit-customized-product">{{ 'Save changes' if item else 'Create customized product' }}</button>
+            <a class="btn" href="{{ url_for('customized_products.index') }}">Cancel</a>
+            <small>Fields marked * are required.</small>
+        </section>
+    </aside>
 </form>

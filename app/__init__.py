@@ -1,4 +1,4 @@
-from flask import Flask, render_template, current_app
+from flask import Flask, render_template, current_app, session
 from flask_login import LoginManager
 from pymongo import MongoClient
 from config import Config
@@ -115,12 +115,8 @@ def create_app():
     # Load users
     @login_manager.user_loader
     def load_user(user_id):
-        user = Users.get_by_id(user_id)
-
-        if user and user.is_active:
-            return user
-
-        return None
+        from .utils.account_utils import load_session_user
+        return load_session_user(user_id, session.get("session_version", 0))
 
     # Create custom error pages
     # Bad request

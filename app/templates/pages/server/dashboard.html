@@ -1,79 +1,99 @@
 {% extends 'layouts/server_base.html' %}
-
+{% from "components/server/icons.html" import icon %}
 {% block title %}Dashboard{% endblock %}
+{% block content_class %}dashboard-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/server/dashboard.css') }}">{% endblock %}
+
+{% macro metric(label, value, glyph, theme, note, endpoint, suffix='', filter_status='') %}
+<a class="metric-card panel" href="{{ url_for(endpoint, status=filter_status) if filter_status else url_for(endpoint) }}">
+    <div class="metric-top"><span class="metric-icon {{ theme }}">{{ icon(glyph) }}</span>{{ icon('arrow', 'metric-arrow') }}</div>
+    <span class="metric-label">{{ label }}</span>
+    <div class="metric-value">{{ value }}{% if suffix %}<span class="metric-suffix">{{ suffix }}</span>{% endif %}</div>
+    <span class="metric-note">{{ note }}</span>
+</a>
+{% endmacro %}
 
 {% block body %}
+<div class="page-heading">
+    <div>
+        <h1>Dashboard</h1>
+        <p>Welcome, {{ current_user.full_name }}. Here’s your catalogue overview.</p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('products.create') }}">{{ icon('plus') }} Add product</a>
+</div>
 
-<h1>Welcome {{ current_user.full_name }}</h1>
-<p>Email: {{ current_user.email }}</p>
-<p>Role: {{ current_user.role }}</p>
+<section class="metrics-grid" aria-label="Key statistics">
+    {{ metric('Total products', stats.total_products, 'package', 'gold', 'Active and inactive items', 'products.index') }}
+    {{ metric('Active products', stats.active_products, 'check', 'green', stats.active_percentage|string + '% of catalogue', 'products.index', filter_status='active') }}
+    {{ metric('Active categories', stats.active_categories, 'layers', 'blue', 'Categories marked active', 'categories.get_categories', filter_status='active') }}
+    {{ metric('Active customized products', stats.active_customized_products, 'palette', 'purple', 'Custom works marked active', 'customized_products.index', filter_status='active') }}
+    {{ metric('Pending reviews', stats.pending_reviews, 'review', 'rose', 'Awaiting moderation', 'reviews.index', filter_status='pending') }}
+    {{ metric('Average rating', '%.1f'|format(stats.average_rating) if stats.average_rating is not none else '—', 'star', 'gold', stats.published_reviews|string + ' published reviews', 'reviews.index', '/ 5' if stats.average_rating is not none else '') }}
+</section>
 
-{% if current_user.is_admin %}
+<section class="charts-grid" aria-label="Catalogue analytics">
+    <article class="panel chart-panel category-panel">
+        <div class="chart-heading">
+            <div><h2>Products by category</h2><p>Catalogue distribution across categories</p></div>
+            <div class="chart-filter">
+                <label for="category-status-filter" class="sr-only">Filter product status</label>
+                <select id="category-status-filter">
+                    <option value="total">All products</option>
+                    <option value="active">Active only</option>
+                    <option value="inactive">Inactive only</option>
+                </select>
+            </div>
+        </div>
+        {% set max_count = stats.category_breakdown|map(attribute='total')|max|default(0) %}
+        {% if stats.category_breakdown %}
+        <div class="category-chart" aria-label="Products per category">
+            <div class="bar-axis"><span>Category</span><span>Products</span></div>
+            <ul class="bar-list" id="category-bars" aria-live="polite">
+                {% for category in stats.category_breakdown %}
+                <li class="bar-row" data-total="{{ category.total }}" data-active="{{ category.active }}" data-inactive="{{ category.inactive }}">
+                    <div class="bar-label">{{ category.name }}{% if category.status != 'active' %}<small>{{ category.status|capitalize }}</small>{% endif %}</div>
+                    <div class="bar-measure">
+                        <div class="bar-track"><div class="bar-fill" style="--bar-width: {{ 100 * category.total / max_count if max_count else 0 }}%"></div></div>
+                        <span class="bar-count">{{ category.total }}</span>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        <p class="chart-caption" id="category-chart-caption">{{ stats.total_products }} products · deleted products excluded</p>
+        {% else %}
+        <div class="empty-chart">{{ icon('layers') }}<p>No categories or products yet.</p><a href="{{ url_for('categories.create_category') }}">Create your first category</a></div>
+        {% endif %}
+    </article>
 
-    <h2>Admin Dashboard</h2>
+    <article class="panel chart-panel status-panel">
+        <div class="chart-heading"><div><h2>Product status</h2><p>Active vs. inactive products</p></div><span class="chart-icon">{{ icon('package') }}</span></div>
+        <div class="donut-wrap">
+            <div class="donut" style="--active-angle: {{ stats.active_percentage * 3.6 }}deg;{% if not stats.total_products %} --donut-inactive: #e9e9e4;{% endif %}" role="img" aria-label="Active: {{ stats.active_products }}, inactive: {{ stats.inactive_products }}, total: {{ stats.total_products }}">
+                <div class="donut-inner"><strong>{{ stats.total_products }}</strong><span>Total products</span></div>
+            </div>
+        </div>
+        <div class="donut-legend">
+            <div><span class="legend-label"><i class="legend-dot active"></i>Active</span><strong>{{ stats.active_products }} <small>({{ stats.active_percentage }}%)</small></strong></div>
+            <div><span class="legend-label"><i class="legend-dot inactive"></i>Inactive</span><strong>{{ stats.inactive_products }} <small>({{ stats.inactive_percentage }}%)</small></strong></div>
+        </div>
+        <p class="chart-caption">{% if stats.total_products %}Deleted products excluded{% else %}No products to display yet{% endif %}</p>
+    </article>
+</section>
 
-    <br>
+<section class="panel quick-panel" aria-labelledby="quick-heading">
+    <div class="chart-heading"><div><h2 id="quick-heading">Quick actions</h2><p>Manage the catalogue and community</p></div></div>
+    <div class="quick-grid">
+        <a href="{{ url_for('categories.create_category') }}">{{ icon('layers') }}<span>New category</span>{{ icon('arrow', 'metric-arrow') }}</a>
+        <a href="{{ url_for('customized_products.create') }}">{{ icon('palette') }}<span>Add custom product</span>{{ icon('arrow', 'metric-arrow') }}</a>
+        <a href="{{ url_for('reviews.index') }}">{{ icon('review') }}<span>Manage reviews</span>{{ icon('arrow', 'metric-arrow') }}</a>
+        {% if current_user.is_admin %}
+        <a href="{{ url_for('auth.register') }}">{{ icon('users') }}<span>Register operator</span>{{ icon('arrow', 'metric-arrow') }}</a>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
 
-    <a href="{{ url_for('auth.manage_users') }}">
-        Manage Users
-    </a>
-
-    <br><br>
-
-    <a href="{{ url_for('auth.register') }}">
-        Register Operator
-    </a>
-
-{% elif current_user.is_operator %}
-
-    <h2>Operator Dashboard</h2>
-
-{% endif %}
-
-<hr>
-
-<a href="{{ url_for('auth.profile') }}">
-    My Profile
-</a>
-
-<br><br>
-
-<a href="{{ url_for('auth.change_password') }}">
-    Change Password
-</a>
-
-<br><br>
-
-<hr>
-
-<h2>Management</h2>
-
-<a href="{{ url_for('categories.get_categories') }}">
-    Manage Categories
-</a>
-
-<br><br>
-
-<a href="{{ url_for('products.index') }}">
-    Manage Products
-</a>
-
-<br><br>
-
-<a href="{{ url_for('customized_products.index') }}">
-    Manage Customized Products
-</a>
-
-<br><br>
-
-<a href="{{ url_for('reviews.index') }}">
-    Check Reviews
-</a>
-
-<!-- Logout button -->
-<form method="POST" action="{{ url_for('auth.logout') }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button type="submit">Logout</button>
-</form>
-
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/server/dashboard.js') }}" defer></script>
 {% endblock %}

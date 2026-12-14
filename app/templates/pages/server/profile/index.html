@@ -1,79 +1,39 @@
-{% extends 'layouts/server_base.html' %}
-
+{% extends 'pages/server/users/_layout.html' %}
+{% from 'components/server/icons.html' import icon %}
+{% from 'components/server/audit.html' import audit_datetime %}
+{% from 'pages/server/users/_components.html' import password_field, identity, status, role with context %}
 {% block title %}My Profile{% endblock %}
-
 {% block body %}
-
-<h1>My Profile</h1>
-
-<form method="POST"
-      action="{{ url_for('auth.profile') }}">
-
-    <!-- CSRF Protection -->
-    <input type="hidden"
-           name="csrf_token"
-           value="{{ csrf_token() }}">
-
-    <div>
-        <label for="full_name">Full Name</label>
-
-        <input type="text"
-               id="full_name"
-               name="full_name"
-               value="{{ current_user.full_name }}"
-               autocomplete="name"
-               required>
-    </div>
-
-    <div>
-        <label for="email">Email Address</label>
-
-        <input type="email"
-               id="email"
-               value="{{ current_user.email }}"
-               readonly>
-    </div>
-
-    <div>
-        <label for="role">Role</label>
-
-        <input type="text"
-               id="role"
-               value="{{ current_user.role | capitalize }}"
-               readonly>
-    </div>
-
-    <div>
-        <label for="status">Account Status</label>
-
-        <input type="text"
-               id="status"
-               value="{{ current_user.status | capitalize }}"
-               readonly>
-    </div>
-
-    <div>
-        <label>Member Since</label>
-
-        <p>
-            {{ current_user.created_at.strftime('%d-%m-%Y') }}
-        </p>
-    </div>
-
-    <button type="submit">Save Changes</button>
-
-    <a href="{{ url_for('dashboard.index') }}">
-        Cancel
-    </a>
-
-</form>
-
-<hr>
-
-<h2>Account Security</h2>
-
-<a href="{{ url_for('auth.change_password') }}">
-    Change Password
-</a>
-
+<div class="page-heading"><div><h1>My profile</h1><p>Manage your personal information and account security.</p></div></div>
+<div class="account-profile-layout">
+<div class="product-form-main">
+    <section class="panel product-form-panel">
+        <header class="product-section-heading"><h2>Personal information</h2><p>Update the name used throughout the administration dashboard.</p></header>
+        <form method="POST" action="{{ url_for('auth.profile') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="product-field"><label for="full_name">Full name <span class="required-marker">*</span></label><input type="text" id="full_name" name="full_name" autocomplete="name" value="{{ current_user.full_name }}" required></div>
+            <div class="account-form-actions"><button type="submit" class="btn btn-primary">Save changes</button></div>
+        </form>
+    </section>
+    <section class="panel product-form-panel">
+        <header class="product-section-heading"><h2>Sign-in email</h2><p>{{ 'Your administrator email is permanently configured.' if current_user.is_admin else 'Use your current password to authorize a new sign-in email.' }}</p></header>
+        <div class="product-field"><label for="current-email">Current email address</label><input type="email" id="current-email" value="{{ current_user.email }}" readonly></div>
+        {% if current_user.is_operator %}
+        <form method="POST" action="{{ url_for('auth.change_email') }}" class="email-change-form" data-confirm="Change your sign-in email? You will be signed out and must sign in again with the new address." data-confirm-title="Change email?" data-confirm-label="Change email" data-confirm-tone="neutral">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="product-field"><label for="new-email">New email address <span class="required-marker">*</span></label><input type="email" id="new-email" name="email" maxlength="254" autocomplete="email" required placeholder="Enter new email address"></div>
+            {{ password_field('email-current-password','Current password','current_password','current-password',0) }}
+            <div class="account-form-actions"><button type="submit" class="btn btn-primary">Change email</button></div>
+        </form>
+        {% else %}<div class="account-note account-lock-note">{{ icon('lock') }} This email cannot be changed through the dashboard.</div>{% endif %}
+    </section>
+</div>
+<aside class="product-form-side">
+    <section class="panel product-form-panel metadata-panel"><header class="product-section-heading"><h2>Account overview</h2></header>{{ identity(current_user) }}<dl class="account-record"><div><dt>Role</dt><dd>{{ role(current_user) }}</dd></div><div><dt>Status</dt><dd>{{ status(current_user) }}</dd></div><div><dt>Member since</dt><dd>{{ audit_datetime(current_user.created_at,to_ist) }}</dd></div><div><dt>Last updated</dt><dd>{{ audit_datetime(current_user.updated_at,to_ist) }}</dd></div></dl></section>
+    <section class="panel product-form-panel"><header class="product-section-heading"><h2>Account security</h2></header>
+        {% if current_user.is_operator %}<p class="product-field-hint">Keep your sign-in secure by using a strong, unique password.</p><a class="btn account-security-link" href="{{ url_for('auth.change_password') }}">{{ icon('lock') }} Change password</a>
+        {% else %}<div class="account-note account-lock-note">{{ icon('lock') }} Administrator email and password are fixed. Only the display name can be updated here.</div>{% endif %}
+    </section>
+</aside>
+</div>
 {% endblock %}

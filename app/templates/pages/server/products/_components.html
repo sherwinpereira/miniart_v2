@@ -1,0 +1,45 @@
+{% from 'components/server/icons.html' import icon %}
+{% macro status_badge(status) %}
+<span class="product-status product-status--{{ status }}"><span aria-hidden="true"></span>{{ status|capitalize }}</span>
+{% endmacro %}
+{% macro product_thumbnail(product) %}
+{% set fallback = url_for('static', filename='images/miniart-placeholder.webp') %}
+<img class="product-thumbnail" src="{{ product.primary_image or fallback }}" data-fallback="{{ fallback }}" alt="" width="58" height="58" loading="lazy">
+{% endmacro %}
+{% macro identity(product) %}
+<div class="product-identity">
+    {{ product_thumbnail(product) }}
+    <div>
+        <a class="product-name" href="{{ url_for('products.view', product_id=product.id) }}">{{ product.name }}</a>
+        <span class="product-code">{{ product.product_code }}</span>
+    </div>
+</div>
+{% endmacro %}
+{% macro price(product) %}
+<div class="product-price">
+    <strong>₹{{ '%.2f'|format(product.selling_price) }}</strong>
+    {% if product.has_discount %}
+        <div class="product-discount-line"><s>₹{{ '%.2f'|format(product.price) }}</s><span>{{ product.discount_percentage }}% off</span></div>
+    {% endif %}
+</div>
+{% endmacro %}
+{% macro delete_action(product) %}
+<form method="POST" action="{{ url_for('products.delete', product_id=product.id) }}" data-confirm="Move {{ product.name }} to Deleted Products? An administrator can restore it as inactive." data-confirm-title="Delete product?" data-confirm-label="Delete product" data-confirm-tone="danger">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn product-btn-danger">Delete</button>
+</form>
+{% endmacro %}
+{% macro restore_action(product) %}
+<form method="POST" action="{{ url_for('products.restore', product_id=product.id) }}" data-confirm="Restore {{ product.name }} to the product catalogue as inactive?" data-confirm-title="Restore product?" data-confirm-label="Restore product" data-confirm-tone="positive">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn product-btn-restore">Restore</button>
+</form>
+{% endmacro %}
+{% macro empty_state(title, description, action_label='', action_url='') %}
+<div class="product-empty">
+    <div class="product-empty-icon">{{ icon('package') }}</div>
+    <h2>{{ title }}</h2>
+    <p>{{ description }}</p>
+    {% if action_url %}<a class="btn btn-primary" href="{{ action_url }}">{{ action_label }}</a>{% endif %}
+</div>
+{% endmacro %}

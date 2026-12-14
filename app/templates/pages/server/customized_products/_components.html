@@ -1,0 +1,35 @@
+{% from 'components/server/icons.html' import icon %}
+{% macro identity(item) %}
+<div class="product-identity">
+    {% set fallback = url_for('static', filename='images/miniart-placeholder.webp') %}
+    <img class="product-thumbnail" src="{{ item.primary_image or fallback }}" data-fallback="{{ fallback }}" alt="" width="56" height="56" loading="lazy">
+    <div>
+        <a class="product-name" href="{{ url_for('customized_products.view', customized_product_id=item.id) }}">{{ item.name }}</a>
+        <span class="product-code">{{ item.customized_product_code }}</span>
+    </div>
+</div>
+{% endmacro %}
+{% macro delete_action(item) %}
+<form method="POST" action="{{ url_for('customized_products.delete', customized_product_id=item.id) }}"
+      data-confirm="Move {{ item.name }} to Deleted Customized Products? An administrator can restore it as inactive."
+      data-confirm-title="Delete customized product?" data-confirm-label="Delete" data-confirm-tone="danger">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn product-btn-danger">Delete</button>
+</form>
+{% endmacro %}
+{% macro restore_action(item) %}
+<form method="POST" action="{{ url_for('customized_products.restore', customized_product_id=item.id) }}"
+      data-confirm="Restore {{ item.name }} to the showcase as inactive?"
+      data-confirm-title="Restore customized product?" data-confirm-label="Restore" data-confirm-tone="positive">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn product-btn-restore">Restore</button>
+</form>
+{% endmacro %}
+{% macro empty_state(title, description, action_label='', action_url='') %}
+<div class="product-empty">
+    <div class="product-empty-icon">{{ icon('palette') }}</div>
+    <h2>{{ title }}</h2>
+    <p>{{ description }}</p>
+    {% if action_url %}<a class="btn btn-primary" href="{{ action_url }}">{{ action_label }}</a>{% endif %}
+</div>
+{% endmacro %}

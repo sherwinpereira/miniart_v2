@@ -1,241 +1,104 @@
-<form method="POST"
-      enctype="multipart/form-data"
-      id="product-form"
-      data-max-images="{{ config.get('MAX_PRODUCT_IMAGES', 10) }}"
-      data-max-image-size="{{ config.get('MAX_IMAGE_SIZE', 5242880) }}">
-
-    {% if csrf_token is defined %}
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    {% endif %}
-
-    <!-- Product name -->
-    <div>
-        <label for="name">Product Name *</label>
-
-        <input
-            type="text"
-            id="name"
-            name="name"
-            value="{{ request.form.get('name', product.name if product else '') }}"
-            required
-        >
-    </div>
-
-    <!-- Product category -->
-    <div>
-        <label for="category_id">Category *</label>
-
-        {% set selected_category = request.form.get(
-            'category_id',
-            product.category_id|string if product else ''
-        ) %}
-
-        <select id="category_id" name="category_id" required>
-
-            <option value="">Select Category</option>
-
-            {% for category in categories %}
-
-                <option
-                    value="{{ category.id }}"
-                    {% if selected_category == category.id %}selected{% endif %}
-                >
-                    {{ category.name }}
-
-                    {% if category.status != 'active' %}
-                        ({{ category.status|capitalize }})
-                    {% endif %}
-                </option>
-
-            {% endfor %}
-
-        </select>
-    </div>
-
-    <!-- Product description -->
-    <div>
-        <label for="description">Description</label>
-
-        <textarea
-            id="description"
-            name="description"
-            rows="5"
-        >{{ request.form.get('description', product.description if product else '') }}</textarea>
-    </div>
-
-    <!-- Product price -->
-    <div>
-        <label for="price">Price (₹) *</label>
-
-        <input
-            type="number"
-            id="price"
-            name="price"
-            min="0.01"
-            step="0.01"
-            value="{{ request.form.get('price', product.price if product else '') }}"
-            required
-        >
-    </div>
-
-    <!-- Discount price -->
-    <div>
-        <label for="discount_price">Discounted Price (₹)</label>
-
-        <input
-            type="number"
-            id="discount_price"
-            name="discount_price"
-            min="0.01"
-            step="0.01"
-            value="{{ request.form.get('discount_price', product.discount_price if product and product.discount_price is not none else '') }}"
-        >
-
-        <small>
-            Enter the final selling price after discount.
-            Leave empty if no discount is applicable.
-        </small>
-
-        <p id="discount-preview" aria-live="polite"></p>
-    </div>
-
-    <!-- Existing images (edit mode only) -->
-    {% if product and product.images %}
-
-        <div>
-            <h3>Current Images</h3>
-
-            <p>Select the images you want to remove.</p>
-
-            <div id="existing-images">
-
-                {% for image in product.images %}
-
-                    <div class="existing-image"
-                         data-public-id="{{ image.image_public_id }}">
-
-                        <img
-                            src="{{ image.image_url }}"
-                            alt="{{ product.name }} - Image {{ loop.index }}"
-                            width="150"
-                            loading="lazy"
-                        >
-
-                        {% if loop.first %}
-                            <p>Primary Image</p>
-                        {% endif %}
-
-                        <label>
-                            <input
-                                type="checkbox"
-                                name="remove_images"
-                                value="{{ image.image_public_id }}"
-                                {% if image.image_public_id in request.form.getlist('remove_images') %}
-                                    checked
-                                {% endif %}
-                            >
-
-                            Remove Image
-                        </label>
-
-                    </div>
-
-                {% endfor %}
-
+{% from 'components/server/icons.html' import icon %}
+{% set max_images = config.get('MAX_PRODUCT_IMAGES', 10) %}
+{% set max_image_size = config.get('MAX_IMAGE_SIZE', 5242880) %}
+{% set selected_category = request.form.get('category_id', product.category_id|string if product else '') %}
+{% set selected_status = request.form.get('status', product.status if product else 'active') %}
+{% set is_featured = request.form.get('is_featured') == 'on' if request.method == 'POST' else (product.is_featured if product else false) %}
+<form method="POST" enctype="multipart/form-data" id="product-form" class="product-form-layout"
+      data-max-images="{{ max_images }}" data-max-image-size="{{ max_image_size }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="product-form-main">
+        <section class="panel product-form-panel">
+            <header class="product-section-heading"><h2>Product information</h2><p>Details shown in the catalogue.</p></header>
+            <div class="product-field">
+                <label for="name">Product name <span class="required-marker">*</span></label>
+                <input type="text" id="name" name="name" value="{{ request.form.get('name', product.name if product else '') }}" placeholder="e.g. Handcrafted resin photo frame" required>
             </div>
-        </div>
-
-    {% endif %}
-
-    <!-- New images -->
-    <div>
-        <label for="images">
-            {% if product %}
-                Add New Images
-            {% else %}
-                Product Images
+            <div class="product-field">
+                <label for="category_id">Category <span class="required-marker">*</span></label>
+                <select id="category_id" name="category_id" required>
+                    <option value="">Select a category</option>
+                    {% for category in categories %}
+                    <option value="{{ category.id }}" {% if selected_category == category.id %}selected{% endif %}>{{ category.name }}{% if category.status != 'active' %} ({{ category.status|capitalize }}){% endif %}</option>
+                    {% endfor %}
+                </select>
+                {% if not categories %}<small class="product-field-hint">No available categories. <a class="product-inline-link" href="{{ url_for('categories.get_categories') }}">Manage categories.</a></small>{% endif %}
+            </div>
+            <div class="product-field">
+                <label for="description">Description</label>
+                <textarea id="description" name="description" rows="5" placeholder="Describe the materials, design or handmade details.">{{ request.form.get('description', product.description if product else '') }}</textarea>
+            </div>
+        </section>
+        <section class="panel product-form-panel">
+            <header class="product-section-heading"><h2>Pricing</h2><p>Set the original price and optional discounted price.</p></header>
+            <div class="pricing-fields">
+                <div class="product-field">
+                    <label for="price">Original price (₹) <span class="required-marker">*</span></label>
+                    <input type="number" id="price" name="price" min="0.01" step="0.01" inputmode="decimal" value="{{ request.form.get('price', product.price if product else '') }}" placeholder="0.00" required>
+                </div>
+                <div class="product-field">
+                    <label for="discount_price">Discounted price (₹)</label>
+                    <input type="number" id="discount_price" name="discount_price" min="0.01" step="0.01" inputmode="decimal" value="{{ request.form.get('discount_price', product.discount_price if product and product.discount_price is not none else '') }}" placeholder="Optional" aria-describedby="discount-help discount-preview">
+                    <small id="discount-help" class="product-field-hint">Final selling price after discount.</small>
+                </div>
+            </div>
+            <div class="selling-preview" aria-live="polite">
+                <div><span>Selling price</span><strong id="selling-price-preview">{% if product %}₹{{ '%.2f'|format(product.selling_price) }}{% else %}—{% endif %}</strong></div>
+                <span id="discount-preview"></span>
+            </div>
+        </section>
+        <section class="panel product-form-panel">
+            <header class="product-section-heading image-section-heading"><div><h2>Product images</h2><p>The first retained or uploaded image is the primary image.</p></div><span class="image-count" id="image-count" aria-live="polite">{{ product.images|length if product else 0 }} / {{ max_images }} images</span></header>
+            {% if product and product.images %}
+            <h3 class="image-subheading">Current images</h3>
+            <div class="image-grid" id="existing-images">
+                {% for image in product.images %}
+                <div class="existing-image image-tile" data-public-id="{{ image.image_public_id }}">
+                    <div class="image-tile-visual">
+                        <img src="{{ image.image_url }}" data-fallback="{{ url_for('static', filename='images/miniart-placeholder.webp') }}" alt="{{ product.name }} – image {{ loop.index }}" loading="lazy">
+                        <span class="image-primary" {% if not loop.first %}hidden{% endif %}>Primary</span>
+                    </div>
+                    <label class="image-remove"><input type="checkbox" name="remove_images" value="{{ image.image_public_id }}" {% if image.image_public_id in request.form.getlist('remove_images') %}checked{% endif %}> Remove image</label>
+                </div>
+                {% endfor %}
+            </div>
+            <p class="product-field-hint image-removal-hint">Selected images are removed only when the update succeeds.</p>
             {% endif %}
-        </label>
-
-        <input
-            type="file"
-            id="images"
-            name="images"
-            accept=".jpg,.jpeg,.png,.webp"
-            multiple
-        >
-
-        <small>
-            Maximum {{ config.get('MAX_PRODUCT_IMAGES', 10) }} images per product.
-            JPG, JPEG, PNG and WEBP supported.
-        </small>
-
-        <p id="image-count" aria-live="polite"></p>
-
-        <p id="image-error" role="alert"></p>
-
-        <!-- New image previews -->
-        <div id="image-preview"></div>
+            <div class="file-upload" id="product-upload-area">
+                <span class="upload-icon">{{ icon('plus') }}</span>
+                <label for="images">{{ 'Add new images' if product else 'Choose product images' }}</label>
+                <p>Drag and drop files here or choose files below.</p>
+                <small>JPG, JPEG, PNG, WebP · Up to {{ '%g'|format(max_image_size / 1048576) }} MB each</small>
+                <input type="file" id="images" name="images" accept=".jpg,.jpeg,.png,.webp" multiple aria-describedby="image-count image-error">
+            </div>
+            <div class="image-grid" id="image-preview"></div>
+            <p id="image-error" role="alert" class="product-form-error"></p>
+            <p class="product-field-hint">Active products must have at least one image. The maximum is {{ max_images }} images.</p>
+        </section>
     </div>
-
-    <!-- Featured product -->
-    <div>
-        <label>
-            <input
-                type="checkbox"
-                name="is_featured"
-                id="is_featured"
-
-                {% if request.method == 'POST' %}
-                    {% if request.form.get('is_featured') == 'on' %}
-                        checked
-                    {% endif %}
-                {% elif product and product.is_featured %}
-                    checked
-                {% endif %}
-            >
-
-            Featured Product
-        </label>
-    </div>
-
-    <!-- Product status -->
-    <div>
-        <label for="status">Status *</label>
-
-        {% set selected_status = request.form.get(
-            'status',
-            product.status if product else 'active'
-        ) %}
-
-        <select id="status" name="status" required>
-
-            <option value="active"
-                {% if selected_status == 'active' %}selected{% endif %}>
-                Active
-            </option>
-
-            <option value="inactive"
-                {% if selected_status == 'inactive' %}selected{% endif %}>
-                Inactive
-            </option>
-
-        </select>
-    </div>
-
-    <!-- Form actions -->
-    <div>
-        <button type="submit" id="submit-product">
-            {% if product %}
-                Update Product
-            {% else %}
-                Create Product
-            {% endif %}
-        </button>
-
-        <a href="{{ url_for('products.index') }}">
-            Cancel
-        </a>
-    </div>
-
+    <aside class="product-form-side">
+        <section class="panel product-form-panel">
+            <header class="product-section-heading"><h2>Visibility</h2></header>
+            <div class="product-field">
+                <label for="status">Status <span class="required-marker">*</span></label>
+                <select id="status" name="status" required><option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active</option><option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>Inactive</option></select>
+                <p class="product-field-hint" id="status-help">Active products are available for the catalogue, subject to category status.</p>
+            </div>
+            <label class="featured-control">
+                <input type="checkbox" name="is_featured" id="is_featured" {% if is_featured %}checked{% endif %}>
+                <span><strong>Featured product</strong><small>Mark this product for featured placement.</small></span>
+            </label>
+        </section>
+        {% if product %}
+        <section class="panel product-form-panel metadata-panel">
+            <header class="product-section-heading"><h2>Product reference</h2></header>
+            <dl><div><dt>Code</dt><dd>{{ product.product_code }}</dd></div><div><dt>Slug</dt><dd>{{ product.product_slug }}</dd></div></dl>
+        </section>
+        {% endif %}
+        <section class="panel product-form-panel save-panel">
+            <button type="submit" class="btn btn-primary" id="submit-product">{{ 'Save changes' if product else 'Create product' }}</button>
+            <a class="btn" href="{{ url_for('products.index') }}">Cancel</a>
+            <small>Fields marked * are required.</small>
+        </section>
+    </aside>
 </form>

@@ -1,166 +1,67 @@
-{% extends 'layouts/server_base.html' %}
-
+{% extends 'pages/server/customized_products/_layout.html' %}
+{% from 'components/server/icons.html' import icon %}
+{% from 'pages/server/products/_components.html' import status_badge %}
+{% from 'pages/server/customized_products/_components.html' import identity, delete_action, empty_state %}
 {% block title %}Customized Products{% endblock %}
-
 {% block body %}
-
-<h1>Customized Products</h1>
-
-<div>
-    <a href="{{ url_for('customized_products.create') }}">
-        Create Customized Product
-    </a>
-
-    {% if current_user.is_admin %}
-
-        <a href="{{ url_for('customized_products.deleted') }}">
-            Deleted Customized Products
-        </a>
-
-    {% endif %}
+<div class="page-heading product-heading">
+    <div><h1>Customized products</h1><p>{{ customized_products|length }} customized product{{ '' if customized_products|length == 1 else 's' }} in your showcase</p></div>
+    <div class="product-heading-actions">
+        {% if current_user.is_admin %}<a class="btn" href="{{ url_for('customized_products.deleted') }}">Deleted products</a>{% endif %}
+        <a class="btn btn-primary" href="{{ url_for('customized_products.create') }}">{{ icon('plus') }} Add customized product</a>
+    </div>
 </div>
-
-<p>Total Customized Products: {{ customized_products|length }}</p>
-
-<!-- Customized product filters -->
-<div>
-    <input
-        type="search"
-        id="customized-product-search"
-        placeholder="Search customized products..."
-    >
-
-    <select id="status-filter">
-        <option value="">All Statuses</option>
-        <option value="active">Active</option>
-        <option value="inactive">Inactive</option>
-    </select>
-
-    <select id="featured-filter">
-        <option value="">All Customized Products</option>
-        <option value="true">Featured</option>
-        <option value="false">Not Featured</option>
-    </select>
-</div>
-
 {% if customized_products %}
-
-<table id="customized-products-table">
-
-    <thead>
-        <tr>
-            <th>Image</th>
-            <th>Customized Product Code</th>
-            <th>Name</th>
-            <th>Featured</th>
-            <th>Status</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-
-    <tbody>
-
-        {% for customized_product in customized_products %}
-
-        <tr
-            data-customized-product-row
-            data-name="{{ customized_product.name|lower }}"
-            data-code="{{ customized_product.customized_product_code|lower }}"
-            data-status="{{ customized_product.status }}"
-            data-featured="{{ 'true' if customized_product.is_featured else 'false' }}"
-        >
-
-            <td>
-                {% if customized_product.primary_image %}
-
-                    <img
-                        src="{{ customized_product.primary_image }}"
-                        alt="{{ customized_product.name }}"
-                        width="80"
-                        loading="lazy"
-                    >
-
-                {% else %}
-
-                    No Image
-
-                {% endif %}
-            </td>
-
-            <td>
-                {{ customized_product.customized_product_code }}
-            </td>
-
-            <td>{{ customized_product.name }}</td>
-
-            <td>
-                {{ 'Yes' if customized_product.is_featured else 'No' }}
-            </td>
-
-            <td>
-                {{ customized_product.status|capitalize }}
-            </td>
-
-            <td>
-
-                <a href="{{ url_for(
-                    'customized_products.view',
-                    customized_product_id=customized_product.id
-                ) }}">
-                    View
-                </a>
-
-                <a href="{{ url_for(
-                    'customized_products.edit',
-                    customized_product_id=customized_product.id
-                ) }}">
-                    Edit
-                </a>
-
-                {% if current_user.is_admin %}
-
-                    <form
-                        method="POST"
-                        action="{{ url_for(
-                            'customized_products.delete',
-                            customized_product_id=customized_product.id
-                        ) }}"
-                        data-confirm="Are you sure you want to delete this customized product?"
-                        style="display: inline;"
-                    >
-
-                        {% if csrf_token is defined %}
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        {% endif %}
-
-                        <button type="submit">
-                            Delete
-                        </button>
-
-                    </form>
-
-                {% endif %}
-
-            </td>
-
-        </tr>
-
-        {% endfor %}
-
-    </tbody>
-
-</table>
-
-<p id="no-filter-results" hidden>
-    No customized products match the selected filters.
-</p>
-
+<section class="panel catalogue-panel" aria-label="Customized product showcase">
+    <div class="catalogue-toolbar">
+        <div class="catalogue-filters customized-filters">
+            <div class="filter-field search-field">
+                <label for="customized-product-search">Search</label>
+                <input type="search" id="customized-product-search" placeholder="Name, code or slug" autocomplete="off">
+            </div>
+            <div class="filter-field">
+                <label for="status-filter">Status</label>
+                <select id="status-filter"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+            </div>
+            <div class="filter-field">
+                <label for="featured-filter">Featured</label>
+                <select id="featured-filter"><option value="">All products</option><option value="true">Featured</option><option value="false">Not featured</option></select>
+            </div>
+        </div>
+        <div class="catalogue-results">
+            <span id="customized-result-count" aria-live="polite">Showing {{ customized_products|length }} of {{ customized_products|length }} products</span>
+            <button class="product-reset" type="button" id="reset-customized-filters">Clear filters</button>
+        </div>
+    </div>
+    <div class="product-table-scroll" role="region" aria-label="Customized products table" tabindex="0" id="customized-table-region">
+        <table id="customized-products-table" class="product-table customized-table" role="table">
+            <thead role="rowgroup"><tr role="row">
+                <th scope="col" role="columnheader">Customized product</th>
+                <th scope="col" role="columnheader">Images</th>
+                <th scope="col" role="columnheader">Featured</th>
+                <th scope="col" role="columnheader">Status</th>
+                <th scope="col" role="columnheader">Actions</th>
+            </tr></thead>
+            <tbody role="rowgroup">
+                {% for item in customized_products %}
+                <tr role="row" data-customized-product-row data-name="{{ item.name|lower }}" data-code="{{ item.customized_product_code|lower }}" data-slug="{{ item.customized_product_slug|lower }}" data-status="{{ item.status }}" data-featured="{{ 'true' if item.is_featured else 'false' }}">
+                    <td role="cell" class="identity-cell">{{ identity(item) }}</td>
+                    <td role="cell" data-label="Images"><strong class="customized-image-total">{{ item.images|length }}</strong></td>
+                    <td role="cell" data-label="Featured">{% if item.is_featured %}<span class="featured-tag">{{ icon('star') }} Featured</span>{% else %}<span class="product-muted">No</span>{% endif %}</td>
+                    <td role="cell" data-label="Status">{{ status_badge(item.status) }}</td>
+                    <td role="cell" class="actions-cell"><div class="product-actions">
+                        <a class="btn" href="{{ url_for('customized_products.view', customized_product_id=item.id) }}">View</a>
+                        <a class="btn" href="{{ url_for('customized_products.edit', customized_product_id=item.id) }}">Edit</a>
+                        {% if current_user.is_admin %}{{ delete_action(item) }}{% endif %}
+                    </div></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div id="no-filter-results" hidden>{{ empty_state('No matching customized products', 'Try another search or clear the filters.') }}</div>
+</section>
 {% else %}
-
-    <p>No customized products found.</p>
-
+<section class="panel">{{ empty_state('No customized products yet', 'Add your first custom creation to the showcase.', 'Add customized product', url_for('customized_products.create')) }}</section>
 {% endif %}
-
-<script src="{{ url_for('static', filename='js/server/customized_products.js') }}" defer></script>
-
 {% endblock %}

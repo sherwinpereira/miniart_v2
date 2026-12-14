@@ -1,84 +1,16 @@
-{% extends 'layouts/server_base.html' %}
-
+{% extends 'pages/server/users/_layout.html' %}
+{% from 'components/server/icons.html' import icon %}
+{% from 'components/server/audit.html' import audit_datetime %}
+{% from 'pages/server/users/_components.html' import identity, role, status, actions, empty with context %}
 {% block title %}Deleted Users{% endblock %}
-
 {% block body %}
-
-<h1>Deleted Users</h1>
-
-<a href="{{ url_for('auth.manage_users') }}">
-    Back to Manage Users
-</a>
-
-<table border="1" cellpadding="10">
-
-    <thead>
-        <tr>
-            <th>Full Name</th>
-            <th>Email</th>
-            <th>Role</th>
-            <th>Status</th>
-            <th>Last Updated</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-
-    <tbody>
-
-        {% for user in users %}
-
-        <tr>
-            <td>{{ user.full_name }}</td>
-            <td>{{ user.email }}</td>
-            <td>{{ user.role | capitalize }}</td>
-            <td>{{ user.status | capitalize }}</td>
-
-            <td>
-                {{ user.updated_at.strftime('%d-%m-%Y') }}
-            </td>
-
-            <td>
-
-                {% if user.is_operator %}
-
-                <form method="POST"
-                      action="{{ url_for(
-                          'auth.restore_user',
-                          user_id=user.id
-                      ) }}"
-                      onsubmit="return confirm(
-                          'Are you sure you want to restore this user?'
-                      );">
-
-                    <input type="hidden"
-                           name="csrf_token"
-                           value="{{ csrf_token() }}">
-
-                    <button type="submit">
-                        Restore
-                    </button>
-
-                </form>
-
-                {% else %}
-
-                    Protected Account
-
-                {% endif %}
-
-            </td>
-        </tr>
-
-        {% else %}
-
-        <tr>
-            <td colspan="6">No deleted users found.</td>
-        </tr>
-
-        {% endfor %}
-
-    </tbody>
-
-</table>
-
+<a class="product-back" href="{{ url_for('auth.manage_users') }}">← Users</a>
+<div class="page-heading product-heading"><div><h1>Deleted users</h1><p>Restore deleted operator accounts as inactive.</p></div></div>
+<section class="panel catalogue-panel" data-staff-list>
+<div class="catalogue-toolbar"><div class="filter-field archive-search"><label for="staff-search">Search deleted users</label><input type="search" id="staff-search" data-staff-search placeholder="Name or email address"></div><div class="catalogue-results"><span data-staff-count aria-live="polite">Showing {{ users|length }} of {{ users|length }} users</span><button type="button" class="product-reset" data-staff-reset>Clear search</button></div></div>
+{% if users %}<div class="product-table-scroll"><table class="product-table staff-table staff-archive"><thead><tr><th scope="col">User</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Deleted at</th><th scope="col">Actions</th></tr></thead><tbody>
+{% for user in users %}<tr data-staff-row data-search="{{ user.full_name }} {{ user.email }}"><td class="identity-cell">{{ identity(user) }}</td><td data-label="Role">{{ role(user) }}</td><td data-label="Status">{{ status(user) }}</td><td class="staff-date" data-label="Deleted at">{{ audit_datetime(user.updated_at, to_ist, true) }}</td><td class="actions-cell">{{ actions(user, true) }}</td></tr>{% endfor %}
+</tbody></table></div><div data-staff-empty hidden>{{ empty('No matching users', 'Try a different name or email address.') }}</div>
+{% else %}{{ empty('No deleted users', 'Deleted operator accounts will appear here.') }}{% endif %}
+</section>
 {% endblock %}

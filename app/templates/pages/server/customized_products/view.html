@@ -1,126 +1,68 @@
-{% extends 'layouts/server_base.html' %}
-
+{% extends 'pages/server/customized_products/_layout.html' %}
+{% from 'components/server/icons.html' import icon %}
+{% from 'pages/server/products/_components.html' import status_badge %}
+{% from 'pages/server/customized_products/_components.html' import restore_action, delete_action %}
+{% from 'components/server/audit.html' import audit_identity, audit_datetime %}
 {% block title %}Customized Product Details{% endblock %}
-
 {% block body %}
-
-<h1>{{ customized_product.name }}</h1>
-
-<a href="{{ url_for('customized_products.index') }}">
-    Back to Customized Products
-</a>
-
-{% if not customized_product.is_deleted %}
-
-    <a href="{{ url_for(
-        'customized_products.edit',
-        customized_product_id=customized_product.id
-    ) }}">
-        Edit Customized Product
-    </a>
-
-{% elif current_user.is_admin %}
-
-    <a href="{{ url_for('customized_products.deleted') }}">
-        Back to Deleted Customized Products
-    </a>
-
-{% endif %}
-
-<!-- Customized product images -->
-<h2>Customized Product Images</h2>
-
-{% if customized_product.images %}
-
-    <div class="product-images">
-
-        {% for image in customized_product.images %}
-
-            <div>
-
-                <a href="{{ image.image_url }}"
-                   target="_blank"
-                   rel="noopener noreferrer">
-
-                    <img
-                        src="{{ image.image_url }}"
-                        alt="{{ customized_product.name }} - Image {{ loop.index }}"
-                        width="200"
-                        loading="lazy"
-                    >
-
-                </a>
-
-                {% if loop.first %}
-                    <p>Primary Image</p>
-                {% endif %}
-
-            </div>
-
-        {% endfor %}
-
+{% set item = customized_product %}
+<a class="product-back" href="{{ url_for('customized_products.deleted') if item.is_deleted else url_for('customized_products.index') }}"><span aria-hidden="true">←</span> {{ 'Deleted customized products' if item.is_deleted else 'Customized products' }}</a>
+<div class="page-heading product-heading">
+    <div><h1>{{ item.name }}</h1><div class="detail-heading-meta"><span>{{ item.customized_product_code }}</span>{{ status_badge(item.status) }}{% if item.is_featured %}<span class="featured-tag">{{ icon('star') }} Featured</span>{% endif %}</div></div>
+    <div class="product-heading-actions">
+        {% if not item.is_deleted %}
+        <a class="btn btn-primary" href="{{ url_for('customized_products.edit', customized_product_id=item.id) }}">Edit customized product</a>
+        {% if current_user.is_admin %}{{ delete_action(item) }}{% endif %}
+        {% elif current_user.is_admin %}{{ restore_action(item) }}{% endif %}
     </div>
-
-{% else %}
-
-    <p>No images available.</p>
-
-{% endif %}
-
-<!-- Customized product information -->
-<h2>Customized Product Information</h2>
-
-<p>
-    <strong>Customized Product Code:</strong>
-    {{ customized_product.customized_product_code }}
-</p>
-
-<p>
-    <strong>Name:</strong>
-    {{ customized_product.name }}
-</p>
-
-<p>
-    <strong>Slug:</strong>
-    {{ customized_product.customized_product_slug }}
-</p>
-
-<p>
-    <strong>Description:</strong>
-    {{ customized_product.description or 'No description provided.' }}
-</p>
-
-<p>
-    <strong>Featured:</strong>
-    {{ 'Yes' if customized_product.is_featured else 'No' }}
-</p>
-
-<p>
-    <strong>Status:</strong>
-    {{ customized_product.status|capitalize }}
-</p>
-
-<!-- Audit information -->
-<h2>Audit Information</h2>
-
-<p>
-    <strong>Created By:</strong>
-    {{ customized_product.created_by }}
-</p>
-
-<p>
-    <strong>Created At:</strong>
-    {{ customized_product.created_at.strftime('%d %b %Y, %H:%M') }} UTC
-</p>
-
-<p>
-    <strong>Updated By:</strong>
-    {{ customized_product.updated_by }}
-</p>
-
-<p>
-    <strong>Updated At:</strong>
-    {{ customized_product.updated_at.strftime('%d %b %Y, %H:%M') }} UTC
-</p>
-
+</div>
+{% if item.is_deleted %}<div class="deleted-notice">This customized product is deleted. Restoring it will set its status to inactive.</div>{% endif %}
+<div class="product-detail-layout">
+    <section class="panel product-detail-panel gallery-panel">
+        <header class="product-section-heading"><h2>Showcase images</h2><p>{{ item.images|length }} image{{ '' if item.images|length == 1 else 's' }}</p></header>
+        {% set fallback = url_for('static', filename='images/miniart-placeholder.webp') %}
+        <div class="detail-gallery">
+            <div class="gallery-main">
+                {% if item.images %}
+                <a id="gallery-open" href="{{ item.images[0].image_url }}" target="_blank" rel="noopener noreferrer" aria-label="Open selected image in a new tab">
+                    <img id="gallery-main-image" src="{{ item.images[0].image_url }}" data-fallback="{{ fallback }}" alt="{{ item.name }} – image 1">
+                </a>
+                {% else %}<img src="{{ fallback }}" alt="No customized product image available">{% endif %}
+            </div>
+            {% if item.images %}
+            <div class="gallery-caption"><span id="gallery-image-label">Primary image</span><span id="gallery-image-number">1 / {{ item.images|length }}</span></div>
+            {% if item.images|length > 1 %}
+            <div class="gallery-thumbnails" aria-label="Choose showcase image">
+                {% for image in item.images %}
+                <button type="button" class="gallery-thumb{% if loop.first %} is-selected{% endif %}" data-gallery-url="{{ image.image_url }}" data-gallery-alt="{{ item.name }} – image {{ loop.index }}" data-gallery-index="{{ loop.index }}" aria-label="Show image {{ loop.index }}{% if loop.first %} (primary){% endif %}" aria-pressed="{{ 'true' if loop.first else 'false' }}">
+                    <img src="{{ image.image_url }}" data-fallback="{{ fallback }}" alt="" loading="lazy">
+                </button>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% else %}<p class="gallery-caption">No showcase images uploaded.</p>{% endif %}
+        </div>
+    </section>
+    <section class="panel product-detail-panel">
+        <header class="product-section-heading"><h2>Customized product information</h2></header>
+        <dl class="product-detail-data">
+            <div><dt>Name</dt><dd>{{ item.name }}</dd></div>
+            <div><dt>Product code</dt><dd>{{ item.customized_product_code }}</dd></div>
+            <div><dt>Slug</dt><dd>{{ item.customized_product_slug }}</dd></div>
+            <div><dt>Status</dt><dd>{{ status_badge(item.status) }}</dd></div>
+            <div><dt>Featured</dt><dd>{{ 'Yes' if item.is_featured else 'No' }}</dd></div>
+            <div><dt>Images</dt><dd>{{ item.images|length }}</dd></div>
+        </dl>
+        <div class="product-description"><h3>Description</h3><p>{{ item.description or 'No description provided.' }}</p></div>
+    </section>
+</div>
+<section class="panel product-detail-panel audit-panel">
+    <header class="product-section-heading"><h2>Audit information</h2></header>
+    <dl class="product-detail-data audit-data">
+        <div><dt>Created by</dt><dd>{{ audit_identity(created_by_user) }}</dd></div>
+        <div><dt>Created at</dt><dd>{{ audit_datetime(item.created_at, to_ist) }}</dd></div>
+        <div><dt>Updated by</dt><dd>{{ audit_identity(updated_by_user) }}</dd></div>
+        <div><dt>Updated at</dt><dd>{{ audit_datetime(item.updated_at, to_ist) }}</dd></div>
+    </dl>
+</section>
 {% endblock %}

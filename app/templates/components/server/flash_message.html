@@ -1,0 +1,14 @@
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="server-flashes" aria-live="polite">
+    {% for category, message in messages %}
+    {% set kind = 'error' if category in ['danger', 'error'] else category if category in ['warning', 'success', 'info'] else 'info' %}
+    <div class="server-toast toast toast-{{ kind }}" role="{{ 'alert' if kind == 'error' else 'status' }}">
+        <span class="toast-indicator" aria-hidden="true"></span>
+        <div><strong>{{ kind|capitalize }}</strong><p>{{ message }}</p></div>
+        <button type="button" class="icon-button" data-toast-close aria-label="Dismiss message">×</button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endwith %}

@@ -1,306 +1,84 @@
-{% extends 'layouts/server_base.html' %}
-
+{% extends 'pages/server/reviews/_layout.html' %}
+{% from 'components/server/icons.html' import icon %}
+{% from 'pages/server/products/_components.html' import status_badge %}
+{% from 'pages/server/reviews/_components.html' import identity, rating_stars, moderation_actions, empty_state with context %}
+{% from 'components/server/audit.html' import audit_datetime %}
 {% block title %}Reviews{% endblock %}
-
 {% block body %}
+<div class="page-heading product-heading">
+    <div><h1>Reviews</h1><p>Moderate customer testimonials and manage their visibility.</p></div>
+    {% if current_user.is_admin %}<div class="product-heading-actions"><a class="btn" href="{{ url_for('reviews.deleted') }}">Deleted reviews</a></div>{% endif %}
+</div>
 
-<h1>Reviews</h1>
-
-<div>
-
-    {% if current_user.is_admin %}
-
-        <a href="{{ url_for('reviews.deleted') }}">
-            Deleted Reviews
+{% set selected_status = request.args.get('status', '') %}
+<div class="review-statistics" aria-label="Review statistics">
+    {% for status, label, count, icon_name in [
+        ('', 'Total reviews', review_counts.total, 'review'),
+        ('pending', 'Pending', review_counts.pending, 'clock'),
+        ('published', 'Published', review_counts.published, 'check'),
+        ('hidden', 'Hidden', review_counts.hidden, 'lock')
+    ] %}
+        <a class="panel review-stat" data-review-status="{{ status }}" href="{{ url_for('reviews.index', status=status) if status else url_for('reviews.index') }}" {% if selected_status == status %}aria-current="true"{% endif %}>
+            <div class="review-stat-top"><span class="review-stat-icon review-stat-icon--{{ status or 'total' }}">{{ icon(icon_name) }}</span>{{ icon('arrow', 'review-stat-arrow') }}</div>
+            <span class="review-stat-label">{{ label }}</span>
+            <strong class="review-stat-value">{{ count }}</strong>
         </a>
-
-    {% endif %}
-
+    {% endfor %}
 </div>
 
-<!-- Review statistics -->
-<h2>Review Statistics</h2>
-
-<div class="review-statistics">
-
-    <div>
-        <p>Total Reviews</p>
-        <h3>{{ review_counts.total }}</h3>
-    </div>
-
-    <div>
-        <p>Pending Reviews</p>
-        <h3>{{ review_counts.pending }}</h3>
-    </div>
-
-    <div>
-        <p>Published Reviews</p>
-        <h3>{{ review_counts.published }}</h3>
-    </div>
-
-    <div>
-        <p>Hidden Reviews</p>
-        <h3>{{ review_counts.hidden }}</h3>
-    </div>
-
-</div>
-
-<!-- Published rating summary -->
-<h2>Published Rating Summary</h2>
-
-{% if rating_summary.total_reviews > 0 %}
-
-    <div class="rating-summary">
-
-        <h3>
-            {{ '%.1f'|format(rating_summary.average_rating) }} / 5
-        </h3>
-
-        <p>
-            Based on {{ rating_summary.total_reviews }}
-            published reviews.
-        </p>
-
-        <!-- Rating distribution -->
-        <div class="rating-distribution">
-
-            {% for rating in range(5, 0, -1) %}
-
-                {% set count = rating_summary.rating_distribution.get(rating, 0) %}
-
-                <div class="rating-distribution-row">
-
-                    <span>{{ rating }} Star</span>
-
-                    <progress
-                        value="{{ count }}"
-                        max="{{ rating_summary.total_reviews }}"
-                        aria-label="{{ rating }} star reviews"
-                    ></progress>
-
-                    <span>{{ count }}</span>
-
-                    <span>
-                        {{ ((count / rating_summary.total_reviews) * 100)|round(1) }}%
-                    </span>
-
-                </div>
-
-            {% endfor %}
-
+<section class="panel review-rating-summary" aria-label="Published rating summary">
+    <header class="product-section-heading"><h2>Published rating summary</h2><p>Only published reviews contribute to the overall rating.</p></header>
+    <div class="review-rating-layout">
+        <div class="review-average">
+            <div class="review-average-value"><strong id="average-rating">{{ '%.1f'|format(rating_summary.average_rating) if rating_summary.total_reviews else '—' }}</strong><span>/ 5</span></div>
+            {% if rating_summary.total_reviews %}
+            <div class="review-average-note">{{ rating_summary.total_reviews }} published review{{ '' if rating_summary.total_reviews == 1 else 's' }}</div>
+            {% else %}<p class="review-average-note">No published reviews yet</p>{% endif %}
         </div>
-
+        <div class="review-distribution">
+            {% for rating in range(5, 0, -1) %}
+            {% set count = rating_summary.rating_distribution.get(rating, 0) %}
+            <div class="review-distribution-row" data-rating-distribution="{{ rating }}">
+                <span class="review-distribution-label">{{ rating }} <span aria-hidden="true">★</span></span>
+                <progress value="{{ count }}" max="{{ rating_summary.total_reviews or 1 }}" aria-label="{{ count }} of {{ rating_summary.total_reviews }} published reviews rated {{ rating }} stars"></progress>
+                <span class="review-distribution-count">{{ count }}</span>
+                <span class="review-distribution-percent">{{ '%.1f'|format(count * 100 / rating_summary.total_reviews) if rating_summary.total_reviews else '0.0' }}%</span>
+            </div>
+            {% endfor %}
+        </div>
     </div>
-
-{% else %}
-
-    <p>No published reviews available.</p>
-
-{% endif %}
-
-<!-- Reviews listing -->
-<h2>All Reviews</h2>
-
-<!-- Review filters -->
-<div>
-
-    <input
-        type="search"
-        id="review-search"
-        placeholder="Search reviews..."
-        aria-label="Search reviews"
-    >
-
-    <select id="status-filter" aria-label="Filter by status">
-
-        <option value="">All Statuses</option>
-        <option value="pending">Pending</option>
-        <option value="published">Published</option>
-        <option value="hidden">Hidden</option>
-
-    </select>
-
-    <select id="rating-filter" aria-label="Filter by rating">
-
-        <option value="">All Ratings</option>
-        <option value="5">5 Stars</option>
-        <option value="4">4 Stars</option>
-        <option value="3">3 Stars</option>
-        <option value="2">2 Stars</option>
-        <option value="1">1 Star</option>
-
-    </select>
-
-    <button type="button" id="reset-filters">
-        Reset Filters
-    </button>
-
-</div>
+</section>
 
 {% if reviews %}
-
-<p id="review-count" aria-live="polite">
-    Showing {{ reviews|length }} of {{ reviews|length }} reviews
-</p>
-
-<table id="reviews-table">
-
-    <thead>
-        <tr>
-            <th>Review Code</th>
-            <th>Customer Name</th>
-            <th>Rating</th>
-            <th>Comment</th>
-            <th>Status</th>
-            <th>Submitted At</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-
-    <tbody>
-
-        {% for review in reviews %}
-
-        <tr
-            data-review-row
-            data-code="{{ review.review_code|lower }}"
-            data-name="{{ review.customer_name|lower }}"
-            data-comment="{{ review.comment|lower }}"
-            data-rating="{{ review.rating }}"
-            data-status="{{ review.status }}"
-        >
-
-            <td>{{ review.review_code }}</td>
-
-            <td>{{ review.customer_name }}</td>
-
-            <td>
-
-                <span
-                    class="review-stars"
-                    aria-label="{{ review.rating }} out of 5 stars"
-                >
-                    {{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}
-                </span>
-
-                <span>
-                    ({{ review.rating }}/5)
-                </span>
-
-            </td>
-
-            <td>
-                {{ review.comment|truncate(100, true, '...') }}
-            </td>
-
-            <td>
-                {{ review.status|capitalize }}
-            </td>
-
-            <td>
-                {{ review.created_at.strftime('%d %b %Y, %H:%M') }}
-                UTC
-            </td>
-
-            <td>
-
-                <!-- View review -->
-                <a href="{{ url_for('reviews.view', review_id=review.id) }}">
-                    View
-                </a>
-
-                <!-- Publish or republish review -->
-                {% if review.is_pending or review.is_hidden %}
-
-                    <form
-                        method="POST"
-                        action="{{ url_for('reviews.publish', review_id=review.id) }}"
-                        data-confirm="Are you sure you want to publish this review?"
-                        style="display: inline;"
-                    >
-
-                        {% if csrf_token is defined %}
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        {% endif %}
-
-                        <button type="submit">
-
-                            {% if review.is_hidden %}
-                                Republish
-                            {% else %}
-                                Publish
-                            {% endif %}
-
-                        </button>
-
-                    </form>
-
-                {% endif %}
-
-                <!-- Hide review -->
-                {% if review.is_pending or review.is_published %}
-
-                    <form
-                        method="POST"
-                        action="{{ url_for('reviews.hide', review_id=review.id) }}"
-                        data-confirm="Are you sure you want to hide this review?"
-                        style="display: inline;"
-                    >
-
-                        {% if csrf_token is defined %}
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        {% endif %}
-
-                        <button type="submit">
-                            Hide
-                        </button>
-
-                    </form>
-
-                {% endif %}
-
-                <!-- Delete review (Admin only) -->
-                {% if current_user.is_admin %}
-
-                    <form
-                        method="POST"
-                        action="{{ url_for('reviews.delete', review_id=review.id) }}"
-                        data-confirm="Are you sure you want to delete this review?"
-                        style="display: inline;"
-                    >
-
-                        {% if csrf_token is defined %}
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        {% endif %}
-
-                        <button type="submit">
-                            Delete
-                        </button>
-
-                    </form>
-
-                {% endif %}
-
-            </td>
-
-        </tr>
-
-        {% endfor %}
-
-    </tbody>
-
-</table>
-
-<p id="no-filter-results" hidden>
-    No reviews match the selected filters.
-</p>
-
+<section class="panel catalogue-panel review-catalogue" aria-label="Review list">
+    <div class="catalogue-toolbar">
+        <div class="catalogue-filters review-filters">
+            <div class="filter-field search-field"><label for="review-search">Search</label><input type="search" id="review-search" placeholder="Customer, code or comment" autocomplete="off"></div>
+            <div class="filter-field"><label for="status-filter">Status</label><select id="status-filter"><option value="">All statuses</option><option value="pending">Pending</option><option value="published">Published</option><option value="hidden">Hidden</option></select></div>
+            <div class="filter-field"><label for="rating-filter">Rating</label><select id="rating-filter"><option value="">All ratings</option>{% for rating in range(5,0,-1) %}<option value="{{ rating }}">{{ rating }} star{{ '' if rating == 1 else 's' }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="catalogue-results"><span id="review-count" aria-live="polite">Showing {{ reviews|length }} of {{ reviews|length }} reviews</span><button class="product-reset" type="button" id="reset-filters">Clear filters</button></div>
+    </div>
+    <div class="product-table-scroll review-table-scroll" role="region" aria-label="Reviews table" tabindex="0">
+        <table id="reviews-table" class="product-table review-table" role="table">
+            <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Customer</th><th scope="col" role="columnheader">Rating</th><th scope="col" role="columnheader">Comment</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Submitted at</th><th scope="col" role="columnheader">Actions</th></tr></thead>
+            <tbody role="rowgroup">
+                {% for review in reviews %}
+                <tr role="row" data-review-row data-code="{{ review.review_code|lower }}" data-name="{{ review.customer_name|lower }}" data-comment="{{ review.comment|lower }}" data-rating="{{ review.rating }}" data-status="{{ review.status }}">
+                    <td role="cell" class="identity-cell">{{ identity(review) }}</td>
+                    <td role="cell" data-label="Rating">{{ rating_stars(review.rating) }}</td>
+                    <td role="cell" data-label="Comment" class="review-comment-cell"><p>{{ review.comment|truncate(115, true, '…') }}</p></td>
+                    <td role="cell" data-label="Status">{{ status_badge(review.status) }}</td>
+                    <td role="cell" data-label="Submitted at" class="review-date-cell">{{ audit_datetime(review.created_at, to_ist, true) }}</td>
+                    <td role="cell" class="actions-cell"><div class="product-actions review-actions">{{ moderation_actions(review, true) }}</div></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div id="no-filter-results" hidden>{{ empty_state('No matching reviews', 'Try another search or clear the filters.') }}</div>
+</section>
 {% else %}
-
-    <p>No reviews found.</p>
-
+<section class="panel review-catalogue">{{ empty_state('No reviews yet', 'Customer testimonials will appear here when submitted.') }}</section>
 {% endif %}
-
-<script src="{{ url_for('static', filename='js/server/reviews.js') }}" defer></script>
-
 {% endblock %}

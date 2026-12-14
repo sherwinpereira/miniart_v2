@@ -1,19 +1,8 @@
-{% extends 'layouts/server_base.html' %}
-
+{% extends 'pages/server/customized_products/_layout.html' %}
 {% block title %}Create Customized Product{% endblock %}
-
 {% block body %}
-
-<h1>Create Customized Product</h1>
-
-<a href="{{ url_for('customized_products.index') }}">
-    Back to Customized Products
-</a>
-
+<a class="product-back" href="{{ url_for('customized_products.index') }}"><span aria-hidden="true">←</span> Customized products</a>
+<div class="page-heading product-heading"><div><h1>Add customized product</h1><p>Add a bespoke handmade creation to your showcase.</p></div></div>
 {% set customized_product = none %}
-
 {% include 'pages/server/customized_products/_form.html' %}
-
-<script src="{{ url_for('static', filename='js/server/customized_products.js') }}" defer></script>
-
 {% endblock %}

@@ -1,0 +1,42 @@
+{% from 'components/server/icons.html' import icon %}
+{% macro status(user) -%}
+<span class="product-status product-status--{{ user.status }}"><span></span>{{ user.status|capitalize }}</span>
+{%- endmacro %}
+{% macro role(user) -%}
+<span class="account-role{% if user.is_admin %} account-role--admin{% endif %}">{{ 'Administrator' if user.is_admin else 'Operator' }}</span>
+{%- endmacro %}
+{% macro identity(user) -%}
+<div class="staff-identity"><span class="staff-avatar{% if user.is_admin %} staff-avatar--admin{% endif %}" aria-hidden="true">{{ user.full_name[:1]|upper }}</span>
+<div><strong>{{ user.full_name }}{% if user.id == current_user.id %} <small class="self-tag">(you)</small>{% endif %}</strong><span class="staff-email">{{ user.email }}</span></div></div>
+{%- endmacro %}
+{% macro actions(user, archive=false) -%}
+<div class="product-actions staff-actions">
+{% if user.is_operator %}
+    {% if archive %}
+    <form method="POST" action="{{ url_for('auth.restore_user', user_id=user.id) }}" data-confirm="Restore {{ user.full_name }} as inactive? You can activate this account later." data-confirm-title="Restore user?" data-confirm-label="Restore user" data-confirm-tone="positive">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn product-btn-restore">Restore</button>
+    </form>
+    {% else %}
+    <a class="btn" href="{{ url_for('auth.update_user', user_id=user.id) }}">Edit</a>
+    <a class="btn" href="{{ url_for('auth.reset_user_password', user_id=user.id) }}">Reset password</a>
+    <form method="POST" action="{{ url_for('auth.delete_user', user_id=user.id) }}" data-confirm="Delete {{ user.full_name }}? This disables sign-in and moves the account to the deleted users archive." data-confirm-title="Delete user?" data-confirm-label="Delete user" data-confirm-tone="danger">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn product-btn-danger">Delete</button>
+    </form>
+    {% endif %}
+{% else %}
+<span class="protected-label">{{ icon('lock') }} Protected account</span>
+{% endif %}
+</div>
+{%- endmacro %}
+{% macro password_field(id, label, name, autocomplete='new-password', minimum=8) -%}
+<div class="product-field">
+    <label for="{{ id }}">{{ label }} <span class="required-marker">*</span></label>
+    <div class="password-control">
+        <input type="password" id="{{ id }}" name="{{ name }}" autocomplete="{{ autocomplete }}" {% if minimum %}minlength="{{ minimum }}"{% endif %} required>
+        <button type="button" class="password-toggle" data-password-toggle="{{ id }}" aria-controls="{{ id }}" aria-pressed="false" aria-label="Show {{ label|lower }}">Show</button>
+    </div>
+</div>
+{%- endmacro %}
+{% macro empty(title, description) -%}
+<div class="product-empty"><span class="product-empty-icon">{{ icon('users') }}</span><h2>{{ title }}</h2><p>{{ description }}</p></div>
+{%- endmacro %}

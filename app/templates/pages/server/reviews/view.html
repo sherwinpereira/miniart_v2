@@ -1,211 +1,53 @@
-{% extends 'layouts/server_base.html' %}
-
+{% extends 'pages/server/reviews/_layout.html' %}
+{% from 'pages/server/products/_components.html' import status_badge %}
+{% from 'pages/server/reviews/_components.html' import rating_stars, moderation_actions with context %}
+{% from 'components/server/audit.html' import audit_identity, audit_datetime %}
 {% block title %}Review Details{% endblock %}
-
 {% block body %}
-
-<h1>Review Details</h1>
-
-{% if review.is_deleted %}
-
-    <a href="{{ url_for('reviews.deleted') }}">
-        Back to Deleted Reviews
-    </a>
-
-{% else %}
-
-    <a href="{{ url_for('reviews.index') }}">
-        Back to Reviews
-    </a>
-
-{% endif %}
-
-<!-- Review information -->
-<h2>Review Information</h2>
-
-<p>
-    <strong>Review Code:</strong>
-    {{ review.review_code }}
-</p>
-
-<p>
-    <strong>Customer Name:</strong>
-    {{ review.customer_name }}
-</p>
-
-<p>
-    <strong>Rating:</strong>
-
-    <span
-        class="review-stars"
-        aria-label="{{ review.rating }} out of 5 stars"
-    >
-        {{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}
-    </span>
-
-    ({{ review.rating }}/5)
-</p>
-
-<p>
-    <strong>Status:</strong>
-    {{ review.status|capitalize }}
-</p>
-
-<p>
-    <strong>Publicly Visible:</strong>
-    {{ 'Yes' if review.is_published else 'No' }}
-</p>
-
-<!-- Customer comment -->
-<h2>Customer Comment</h2>
-
-<p style="white-space: pre-wrap;">{{ review.comment }}</p>
-
-<!-- Review moderation -->
-<h2>Moderation Actions</h2>
-
-{% if review.is_deleted %}
-
-    {% if current_user.is_admin %}
-
-        <form
-            method="POST"
-            action="{{ url_for('reviews.restore', review_id=review.id) }}"
-            data-confirm="Restore this review as pending?"
-            style="display: inline;"
-        >
-
-            {% if csrf_token is defined %}
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            {% endif %}
-
-            <button type="submit">
-                Restore Review
-            </button>
-
-        </form>
-
-    {% endif %}
-
-{% else %}
-
-    <!-- Publish or republish review -->
-    {% if review.is_pending or review.is_hidden %}
-
-        <form
-            method="POST"
-            action="{{ url_for('reviews.publish', review_id=review.id) }}"
-            data-confirm="Are you sure you want to publish this review?"
-            style="display: inline;"
-        >
-
-            {% if csrf_token is defined %}
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            {% endif %}
-
-            <button type="submit">
-
-                {% if review.is_hidden %}
-                    Republish Review
-                {% else %}
-                    Publish Review
-                {% endif %}
-
-            </button>
-
-        </form>
-
-    {% endif %}
-
-    <!-- Hide review -->
-    {% if review.is_pending or review.is_published %}
-
-        <form
-            method="POST"
-            action="{{ url_for('reviews.hide', review_id=review.id) }}"
-            data-confirm="Are you sure you want to hide this review?"
-            style="display: inline;"
-        >
-
-            {% if csrf_token is defined %}
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            {% endif %}
-
-            <button type="submit">
-                Hide Review
-            </button>
-
-        </form>
-
-    {% endif %}
-
-    <!-- Delete review (Admin only) -->
-    {% if current_user.is_admin %}
-
-        <form
-            method="POST"
-            action="{{ url_for('reviews.delete', review_id=review.id) }}"
-            data-confirm="Are you sure you want to delete this review?"
-            style="display: inline;"
-        >
-
-            {% if csrf_token is defined %}
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            {% endif %}
-
-            <button type="submit">
-                Delete Review
-            </button>
-
-        </form>
-
-    {% endif %}
-
-{% endif %}
-
-<!-- Approval information -->
-<h2>Approval Information</h2>
-
-<p>
-    <strong>Approved By:</strong>
-    {{ review.approved_by or 'Not approved' }}
-</p>
-
-<p>
-    <strong>Approved At:</strong>
-
-    {% if review.approved_at %}
-
-        {{ review.approved_at.strftime('%d %b %Y, %H:%M') }}
-        UTC
-
-    {% else %}
-
-        Not approved
-
-    {% endif %}
-</p>
-
-<!-- Audit information -->
-<h2>Audit Information</h2>
-
-<p>
-    <strong>Submitted At:</strong>
-    {{ review.created_at.strftime('%d %b %Y, %H:%M') }}
-    UTC
-</p>
-
-<p>
-    <strong>Updated By:</strong>
-    {{ review.updated_by or 'Not modified' }}
-</p>
-
-<p>
-    <strong>Updated At:</strong>
-    {{ review.updated_at.strftime('%d %b %Y, %H:%M') }}
-    UTC
-</p>
-
-<script src="{{ url_for('static', filename='js/server/reviews.js') }}" defer></script>
-
+<a class="product-back" href="{{ url_for('reviews.deleted') if review.is_deleted else url_for('reviews.index') }}"><span aria-hidden="true">←</span> {{ 'Deleted reviews' if review.is_deleted else 'Reviews' }}</a>
+<div class="page-heading product-heading">
+    <div><h1>{{ review.customer_name }}</h1><div class="detail-heading-meta"><span>{{ review.review_code }}</span>{{ status_badge(review.status) }}</div></div>
+    <div class="product-heading-actions review-heading-actions">{{ moderation_actions(review) }}</div>
+</div>
+{% if review.is_deleted %}<div class="deleted-notice">This review is deleted. Restoring it will return it to pending for moderation.</div>{% endif %}
+<div class="review-detail-layout">
+    <section class="panel product-detail-panel review-testimonial">
+        <header class="product-section-heading"><h2>Customer review</h2></header>
+        <div class="review-detail-rating">{{ rating_stars(review.rating) }}</div>
+        <div class="review-detail-comment">{{ review.comment }}</div>
+    </section>
+    <div class="detail-information">
+        <section class="panel product-detail-panel">
+            <header class="product-section-heading"><h2>Review information</h2></header>
+            <dl class="product-detail-data">
+                <div><dt>Review code</dt><dd>{{ review.review_code }}</dd></div>
+                <div><dt>Status</dt><dd>{{ status_badge(review.status) }}</dd></div>
+                <div><dt>Rating</dt><dd>{{ review.rating }}/5</dd></div>
+                <div><dt>Publicly visible</dt><dd>{{ 'Yes' if review.is_published else 'No' }}</dd></div>
+            </dl>
+            <div class="review-visibility-note review-visibility-note--{{ review.status }}">
+                {% if review.is_published %}This review is currently visible to website visitors.
+                {% elif review.is_pending %}Awaiting moderation. Publishing makes the review visible.
+                {% elif review.is_hidden %}This review is hidden from the public website.
+                {% else %}This review is not visible on the website.{% endif %}
+            </div>
+        </section>
+        <section class="panel product-detail-panel">
+            <header class="product-section-heading"><h2>Approval information</h2></header>
+            <dl class="product-detail-data">
+                <div><dt>Last approved by</dt><dd>{% if review.approved_by %}{{ audit_identity(approved_by_user) }}{% else %}<span class="product-muted">Not approved</span>{% endif %}</dd></div>
+                <div><dt>Last approved at</dt><dd>{% if review.approved_at %}{{ audit_datetime(review.approved_at, to_ist) }}{% else %}<span class="product-muted">Not approved</span>{% endif %}</dd></div>
+            </dl>
+        </section>
+    </div>
+</div>
+<section class="panel product-detail-panel audit-panel">
+    <header class="product-section-heading"><h2>Audit information</h2></header>
+    <dl class="product-detail-data audit-data review-audit-data">
+        <div><dt>Submitted by</dt><dd>{{ review.customer_name }}<small class="audit-role">Customer</small></dd></div>
+        <div><dt>Submitted at</dt><dd>{{ audit_datetime(review.created_at, to_ist) }}</dd></div>
+        <div><dt>Updated by</dt><dd>{% if review.updated_by %}{{ audit_identity(updated_by_user) }}{% else %}<span class="product-muted">Not modified</span>{% endif %}</dd></div>
+        <div><dt>Updated at</dt><dd>{{ audit_datetime(review.updated_at, to_ist) }}</dd></div>
+    </dl>
+</section>
 {% endblock %}

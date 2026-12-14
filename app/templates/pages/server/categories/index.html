@@ -1,158 +1,70 @@
-
-{% extends 'layouts/server_base.html' %}
-
+{% extends 'pages/server/categories/_layout.html' %}
+{% from 'components/server/icons.html' import icon %}
+{% from 'pages/server/products/_components.html' import status_badge %}
+{% from 'pages/server/categories/_components.html' import identity, delete_action, empty_state %}
 {% block title %}Categories{% endblock %}
-
 {% block body %}
-
-<h1>Category Management</h1>
-
-<a href="{{ url_for('dashboard.index') }}">
-    Back to Dashboard
-</a>
-
-<br><br>
-
-<a href="{{ url_for('categories.create_category') }}">
-    Create Category
-</a>
-
-{% if current_user.is_admin %}
-
-    |
-
-    <a href="{{ url_for('categories.get_deleted_categories') }}">
-        View Deleted Categories
-    </a>
-
-{% endif %}
-
-<hr>
-
-<!-- Filter categories -->
-<form method="GET" action="{{ url_for('categories.get_categories') }}">
-
-    <label>Filter by Status:</label>
-
-    <select name="status">
-
-        <option value="">All Categories</option>
-
-        <option value="active"
-            {% if selected_status == 'active' %}selected{% endif %}>
-            Active
-        </option>
-
-        <option value="inactive"
-            {% if selected_status == 'inactive' %}selected{% endif %}>
-            Inactive
-        </option>
-
-    </select>
-
-    <button type="submit">Filter</button>
-
-</form>
-
-<br>
-
-<p>Total Categories: {{ categories | length }}</p>
-
-<table border="1" cellpadding="8">
-
-    <thead>
-        <tr>
-            <th>Image</th>
-            <th>Category Code</th>
-            <th>Name</th>
-            <th>Slug</th>
-            <th>Description</th>
-            <th>Status</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-
-    <tbody>
-
-        {% for category in categories %}
-
-        <tr>
-            <!-- Category Image -->
-            <td>
-                {% if category.image_url %}
-
-                    <img src="{{ category.image_url }}"
-                        alt="{{ category.name }}"
-                        width="80"
-                        height="80"
-                        style="object-fit: cover;"
-                        loading="lazy">
-
-                {% else %}
-
-                    No Image
-
-                {% endif %}
-            </td>
-
-            <td>{{ category.category_code }}</td>
-            <td>{{ category.name }}</td>
-            <td>{{ category.category_slug }}</td>
-            <td>{{ category.description or '-' }}</td>
-            <td>{{ category.status }}</td>
-
-            <td>
-
-                <a href="{{ url_for(
-                    'categories.get_category',
-                    category_id=category.id
-                ) }}">
-                    View
-                </a>
-
-                |
-
-                <a href="{{ url_for(
-                    'categories.edit_category',
-                    category_id=category.id
-                ) }}">
-                    Edit
-                </a>
-
-                {% if current_user.is_admin %}
-
-                    <form method="POST"
-                          class="delete-category-form"
-                          action="{{ url_for(
-                              'categories.delete_category',
-                              category_id=category.id
-                          ) }}">
-
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-                        <button type="submit">Delete</button>
-
-                    </form>
-
-                {% endif %}
-
-            </td>
-
-        </tr>
-
-        {% else %}
-
-        <tr>
-            <td colspan="7">No categories found.</td>
-        </tr>
-
-        {% endfor %}
-
-    </tbody>
-
-</table>
-
-<script src="{{ url_for('static', filename='js/server/categories.js') }}"
-        defer></script>
-
+<div class="page-heading product-heading">
+    <div><h1>Categories</h1><p>{{ categories|length }} {{ (selected_status ~ ' ') if selected_status else '' }}categor{{ 'y' if categories|length == 1 else 'ies' }} in your catalogue</p></div>
+    <div class="product-heading-actions">
+        {% if current_user.is_admin %}<a class="btn" href="{{ url_for('categories.get_deleted_categories') }}">Deleted categories</a>{% endif %}
+        <a class="btn btn-primary" href="{{ url_for('categories.create_category') }}">{{ icon('plus') }} Add category</a>
+    </div>
+</div>
+<section class="panel catalogue-panel" aria-label="Category catalogue">
+    <div class="catalogue-toolbar">
+        <form method="GET" action="{{ url_for('categories.get_categories') }}" id="category-filter-form" class="category-filters">
+            <div class="filter-field">
+                <label for="category-search">Search</label>
+                <input type="search" id="category-search" name="q" value="{{ request.args.get('q', '') }}" placeholder="Name, code or slug" autocomplete="off">
+            </div>
+            <div class="filter-field">
+                <label for="category-status-filter">Status</label>
+                <select name="status" id="category-status-filter">
+                    <option value="">All statuses</option>
+                    <option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active</option>
+                    <option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>Inactive</option>
+                </select>
+            </div>
+        </form>
+        <div class="catalogue-results">
+            <span id="category-result-count" aria-live="polite">Showing {{ categories|length }} of {{ categories|length }} categories</span>
+            <a class="product-reset" id="reset-category-filters" href="{{ url_for('categories.get_categories') }}">Clear filters</a>
+        </div>
+    </div>
+    {% if categories %}
+    <div class="product-table-scroll" role="region" aria-label="Categories table" tabindex="0" id="category-table-region">
+        <table id="categories-table" class="product-table category-table" role="table">
+            <thead role="rowgroup"><tr role="row">
+                <th scope="col" role="columnheader">Category</th>
+                <th scope="col" role="columnheader">Slug</th>
+                <th scope="col" role="columnheader">Products</th>
+                <th scope="col" role="columnheader">Status</th>
+                <th scope="col" role="columnheader">Actions</th>
+            </tr></thead>
+            <tbody role="rowgroup">
+            {% for category in categories %}
+            <tr role="row" data-category-row data-name="{{ category.name|lower }}" data-code="{{ category.category_code|lower }}" data-slug="{{ category.category_slug|lower }}">
+                <td role="cell" class="identity-cell">{{ identity(category) }}</td>
+                <td role="cell" data-label="Slug"><span class="category-slug">{{ category.category_slug }}</span></td>
+                <td role="cell" data-label="Products"><strong class="category-product-count">{{ product_counts.get(category.id, 0) }}</strong></td>
+                <td role="cell" data-label="Status">{{ status_badge(category.status) }}</td>
+                <td role="cell" class="actions-cell"><div class="product-actions">
+                    <a class="btn" href="{{ url_for('categories.get_category', category_id=category.id) }}">View</a>
+                    <a class="btn" href="{{ url_for('categories.edit_category', category_id=category.id) }}">Edit</a>
+                    {% if current_user.is_admin %}{{ delete_action(category) }}{% endif %}
+                </div></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div id="category-no-results" class="category-empty" hidden>{{ empty_state('No matching categories', 'Try another search or clear the filters.') }}</div>
+    {% else %}
+    <div class="category-empty">
+        {% if selected_status %}{{ empty_state('No ' ~ selected_status ~ ' categories', 'Try another status or clear the filters.', 'All categories', url_for('categories.get_categories')) }}
+        {% else %}{{ empty_state('No categories yet', 'Create a category to organise your handmade products.', 'Add category', url_for('categories.create_category')) }}{% endif %}
+    </div>
+    {% endif %}
+</section>
 {% endblock %}

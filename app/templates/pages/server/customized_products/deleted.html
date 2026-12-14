@@ -1,101 +1,41 @@
-{% extends 'layouts/server_base.html' %}
-
+{% extends 'pages/server/customized_products/_layout.html' %}
+{% from 'pages/server/products/_components.html' import status_badge %}
+{% from 'pages/server/customized_products/_components.html' import identity, restore_action, empty_state %}
+{% from 'components/server/audit.html' import audit_datetime %}
 {% block title %}Deleted Customized Products{% endblock %}
-
 {% block body %}
-
-<h1>Deleted Customized Products</h1>
-
-<a href="{{ url_for('customized_products.index') }}">
-    Back to Customized Products
-</a>
-
-<p>Total Deleted Customized Products: {{ customized_products|length }}</p>
-
+<a class="product-back" href="{{ url_for('customized_products.index') }}"><span aria-hidden="true">←</span> Customized products</a>
+<div class="page-heading product-heading">
+    <div><h1>Deleted customized products</h1><p>{{ customized_products|length }} deleted product{{ '' if customized_products|length == 1 else 's' }} · Restored products remain inactive until activated.</p></div>
+</div>
 {% if customized_products %}
-
-<table>
-
-    <thead>
-        <tr>
-            <th>Image</th>
-            <th>Customized Product Code</th>
-            <th>Name</th>
-            <th>Status</th>
-            <th>Deleted At</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-
-    <tbody>
-
-        {% for customized_product in customized_products %}
-
-        <tr>
-
-            <td>
-                {% if customized_product.primary_image %}
-
-                    <img
-                        src="{{ customized_product.primary_image }}"
-                        alt="{{ customized_product.name }}"
-                        width="80"
-                    >
-
-                {% else %}
-                    No Image
-                {% endif %}
-            </td>
-
-            <td>{{ customized_product.customized_product_code }}</td>
-
-            <td>{{ customized_product.name }}</td>
-
-            <td>{{ customized_product.status|capitalize }}</td>
-
-            <td>
-                {{ customized_product.updated_at.strftime('%d %b %Y, %H:%M') }} UTC
-            </td>
-
-            <td>
-
-                <a href="{{ url_for('customized_products.view', customized_product_id=customized_product.id) }}">
-                    View
-                </a>
-
-                <form
-                    method="POST"
-                    action="{{ url_for('customized_products.restore', customized_product_id=customized_product.id) }}"
-                    data-confirm="Restore this customized product as inactive?"
-                    style="display: inline;"
-                >
-
-                    {% if csrf_token is defined %}
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    {% endif %}
-
-                    <button type="submit">
-                        Restore
-                    </button>
-
-                </form>
-
-            </td>
-
-        </tr>
-
-        {% endfor %}
-
-    </tbody>
-
-</table>
-
+<section class="panel catalogue-panel" aria-label="Deleted customized products">
+    <div class="catalogue-toolbar">
+        <div class="filter-field archive-search"><label for="deleted-customized-search">Search deleted products</label><input id="deleted-customized-search" type="search" placeholder="Name, code or slug" autocomplete="off"></div>
+        <div class="catalogue-results">
+            <span id="deleted-customized-count" aria-live="polite">Showing {{ customized_products|length }} of {{ customized_products|length }} products</span>
+            <button type="button" class="product-reset" id="reset-deleted-customized-search">Clear search</button>
+        </div>
+    </div>
+    <div class="product-table-scroll" role="region" aria-label="Deleted customized products table" tabindex="0">
+        <table id="deleted-customized-products-table" class="product-table customized-table customized-archive" role="table">
+            <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Customized product</th><th scope="col" role="columnheader">Images</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Deleted at</th><th scope="col" role="columnheader">Actions</th></tr></thead>
+            <tbody role="rowgroup">
+            {% for item in customized_products %}
+                <tr role="row" data-deleted-customized-row data-name="{{ item.name|lower }}" data-code="{{ item.customized_product_code|lower }}" data-slug="{{ item.customized_product_slug|lower }}">
+                    <td role="cell" class="identity-cell">{{ identity(item) }}</td>
+                    <td role="cell" data-label="Images"><strong class="customized-image-total">{{ item.images|length }}</strong></td>
+                    <td role="cell" data-label="Status">{{ status_badge(item.status) }}</td>
+                    <td role="cell" data-label="Deleted at">{{ audit_datetime(item.updated_at, to_ist, true) }}</td>
+                    <td role="cell" class="actions-cell"><div class="product-actions"><a class="btn" href="{{ url_for('customized_products.view', customized_product_id=item.id) }}">View</a>{{ restore_action(item) }}</div></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div id="no-deleted-results" hidden>{{ empty_state('No matching customized products', 'Try a different search.') }}</div>
+</section>
 {% else %}
-
-    <p>No deleted customized products found.</p>
-
+<section class="panel">{{ empty_state('No deleted customized products', 'Customized products you soft-delete will appear here.', 'Back to customized products', url_for('customized_products.index')) }}</section>
 {% endif %}
-
-<script src="{{ url_for('static', filename='js/server/customized_products.js') }}" defer></script>
-
 {% endblock %}

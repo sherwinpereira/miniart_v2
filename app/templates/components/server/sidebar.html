@@ -1,0 +1,44 @@
+{% from "components/server/icons.html" import icon %}
+{% set active_endpoint = request.endpoint or '' %}
+{% set active_blueprint = request.blueprint or '' %}
+{% macro nav(label, endpoint, glyph, active) %}
+<a href="{{ url_for(endpoint) }}" class="nav-link{% if active %} is-active{% endif %}"{% if active %} aria-current="page"{% endif %}>
+    {{ icon(glyph) }}<span>{{ label }}</span>
+</a>
+{% endmacro %}
+
+<aside id="server-sidebar" class="sidebar" aria-label="Administration navigation">
+    <div class="sidebar-top">
+        <a class="brand" href="{{ url_for('dashboard.index') }}" aria-label="MINIART dashboard">
+            <img src="{{ url_for('static', filename='images/miniart-logo.svg') }}" alt="" width="44" height="44">
+            <span class="brand-text">MINIART<small>Studio</small></span>
+        </a>
+        <button type="button" class="icon-button sidebar-close" id="sidebar-close" aria-label="Close navigation">{{ icon('close') }}</button>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="Main navigation">
+        <p class="nav-heading">Overview</p>
+        {{ nav('Dashboard', 'dashboard.index', 'dashboard', active_blueprint == 'dashboard') }}
+        <p class="nav-heading">Catalogue</p>
+        {{ nav('Products', 'products.index', 'package', active_blueprint == 'products') }}
+        {{ nav('Categories', 'categories.get_categories', 'layers', active_blueprint == 'categories') }}
+        {{ nav('Customized products', 'customized_products.index', 'palette', active_blueprint == 'customized_products') }}
+        <p class="nav-heading">Community</p>
+        {{ nav('Reviews', 'reviews.index', 'review', active_blueprint == 'reviews') }}
+        {% if current_user.is_admin %}
+        <p class="nav-heading">Administration</p>
+        {{ nav('Users', 'auth.manage_users', 'users', active_endpoint in ['auth.manage_users', 'auth.register', 'auth.update_user', 'auth.deleted_users', 'auth.reset_user_password']) }}
+        {% endif %}
+        <p class="nav-heading">Account</p>
+        {{ nav('My profile', 'auth.profile', 'user', active_endpoint == 'auth.profile') }}
+        {% if current_user.is_operator %}{{ nav('Change password', 'auth.change_password', 'lock', active_endpoint == 'auth.change_password') }}{% endif %}
+    </nav>
+
+    <div class="sidebar-bottom">
+        <a class="nav-link" href="{{ url_for('client.home') }}" target="_blank" rel="noopener noreferrer">{{ icon('external') }}<span>View website</span></a>
+        <form method="POST" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="nav-link signout">{{ icon('logout') }}<span>Sign out</span></button>
+        </form>
+    </div>
+</aside>

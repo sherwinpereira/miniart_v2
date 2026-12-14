@@ -8,14 +8,18 @@ from flask import (
     jsonify,
     current_app,
     abort,
+    session,
 )
 
 from flask_login import login_user, logout_user, login_required, current_user
 from firebase_admin import auth as firebase_auth, exceptions as firebase_exceptions
 import requests
+import re
 
 from pymongo.errors import DuplicateKeyError
 from ..utils.decorators import admin_required, active_user_required
+from ..utils.audit_utils import to_ist
+from ..utils.account_utils import update_identity, invalidate_sessions, revoke_firebase_sessions
 
 from ..models import Users
 
@@ -25,6 +29,10 @@ auth = Blueprint('auth', __name__)
 
 # ----- Helper Function -----
 # Roll back Firebase user creation
+def valid_email(email):
+    return len(email) <= 254 and bool(re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email))
+
+
 def rollback_firebase_user(firebase_user):
     if firebase_user is None:
         return
@@ -147,6 +155,11 @@ def verify_token():
                 "error": "User account is not registered."
             }), 403
 
+        # Require the registered email as well as the immutable Firebase UID.
+        if email != user.email:
+            flash("Your sign-in email does not match your registered account. Contact the administrator.", "error")
+            return jsonify({"error": "Account email mismatch."}), 403
+
         # Check user status
         if not user.is_active:    
             flash(
@@ -166,6 +179,8 @@ def verify_token():
             return jsonify({
                 "error": "Unable to establish login session."
             }), 403
+
+        session["session_version"] = user.session_version
 
         # Flash welcome message
         flash(f"Welcome {user.full_name}!", "success")
@@ -245,6 +260,7 @@ def login():
 def logout():
     # End Flask-Login session
     logout_user()
+    session.pop("session_version", None)
 
     flash("You've been signed out.", "success")
     return redirect(url_for("auth.login"))
@@ -267,6 +283,10 @@ def register():
     # Validate required fields
     if not all([full_name, email, password, confirm_password]):
         flash("All fields are required.", "warning")
+        return redirect(url_for("auth.register"))
+
+    if not valid_email(email):
+        flash("Enter a valid email address.", "warning")
         return redirect(url_for("auth.register"))
 
     # Validate password length
@@ -366,7 +386,7 @@ def register():
         "success"
     )
 
-    return redirect(url_for("dashboard.index"))
+    return redirect(url_for("auth.manage_users"))
 
 
 # User management (Admin only)
@@ -376,10 +396,16 @@ def manage_users():
 
     # Get all non-deleted users
     users = Users.get_all()
+    counts = {
+        "total": len(users),
+        "active": sum(user.status == "active" for user in users),
+        "inactive": sum(user.status == "inactive" for user in users),
+        "operators": sum(user.is_operator for user in users),
+    }
 
     return render_template(
         "pages/server/users/index.html",
-        users=users
+        users=users, counts=counts, to_ist=to_ist
     )
 
 
@@ -402,7 +428,7 @@ def update_user(user_id):
     if request.method == "GET":
         return render_template(
             "pages/server/users/edit.html",
-            user=user
+            user=user, to_ist=to_ist
         )
 
     # Get updated user details
@@ -416,6 +442,10 @@ def update_user(user_id):
         return redirect(
             url_for("auth.update_user", user_id=user.id)
         )
+
+    if not valid_email(email):
+        flash("Enter a valid email address.", "warning")
+        return redirect(url_for("auth.update_user", user_id=user.id))
 
     # Validate user status
     if status not in ("active", "inactive"):
@@ -437,38 +467,10 @@ def update_user(user_id):
                 url_for("auth.update_user", user_id=user.id)
             )
 
-        # Check whether email has changed
-        email_changed = email != user.email
-
-        # Prepare Firebase updates
-        firebase_updates = {
-            "display_name": full_name,
-            "email": email,
-            "disabled": status == "inactive"
-        }
-
-        # Reset verification status if email changes
-        if email_changed:
-            firebase_updates["email_verified"] = False
-
-        # Update Firebase Authentication
-        firebase_auth.update_user(
-            user.firebase_uid,
-            **firebase_updates
-        )
-
-        # Update MongoDB user
-        user.full_name = full_name
-        user.email = email
-        user.status = status
-
-        user.update()
-
-        # Revoke Firebase refresh tokens for inactive users
-        if status == "inactive":
-            firebase_auth.revoke_refresh_tokens(
-                user.firebase_uid
-            )
+        changed = update_identity(user, full_name=full_name, email=email, status=status)
+        if not changed:
+            flash("No changes were made.", "info")
+            return redirect(url_for("auth.manage_users"))
 
     except firebase_auth.EmailAlreadyExistsError:
         flash(
@@ -523,7 +525,7 @@ def update_user(user_id):
 
     # Flash success message
     flash(
-        f"User {user.full_name} updated successfully.",
+        f"User {full_name} updated successfully.",
         "success"
     )
 
@@ -551,19 +553,18 @@ def delete_user(user_id):
         return redirect(url_for("auth.manage_users"))
 
     try:
+        # Invalidate existing Flask sessions before disabling the account.
+        invalidate_sessions(user)
+
         # Disable Firebase authentication account
         firebase_auth.update_user(
             user.firebase_uid,
             disabled=True
         )
 
-        # Revoke Firebase refresh tokens
-        firebase_auth.revoke_refresh_tokens(
-            user.firebase_uid
-        )
-
-        # Soft delete user in MongoDB
+        # Soft delete user in MongoDB, then revoke Firebase refresh tokens.
         user.delete()
+        revoke_firebase_sessions(user)
 
     except firebase_auth.UserNotFoundError:
 
@@ -655,16 +656,17 @@ def reset_user_password(user_id):
         ))
 
     try:
+        # Invalidate existing Flask sessions before changing credentials.
+        invalidate_sessions(user)
+
         # Reset Firebase password
         firebase_auth.update_user(
             user.firebase_uid,
             password=password
         )
 
-        # Revoke Firebase refresh tokens
-        firebase_auth.revoke_refresh_tokens(
-            user.firebase_uid
-        )
+        # A failed extra token revocation must not misreport a changed password.
+        revoke_firebase_sessions(user)
 
     except firebase_auth.UserNotFoundError:
         flash(
@@ -681,7 +683,7 @@ def reset_user_password(user_id):
         ))
 
     except Exception:
-        current_app.logger.exception(
+        current_app.logger.warning(
             "Operator password reset failed for user %s.",
             user.id
         )
@@ -708,6 +710,10 @@ def reset_user_password(user_id):
 @auth.route("/change-password", methods=["GET", "POST"])
 @active_user_required
 def change_password():
+    # The permanent administrator's configured credentials are not editable.
+    if not current_user.is_operator:
+        abort(403)
+
     # Render change password page
     if request.method == "GET":
         return render_template("pages/server/profile/change_password.html")
@@ -756,16 +762,15 @@ def change_password():
             flash("Your current password is incorrect.", "error")
             return redirect(url_for("auth.change_password"))
 
+        invalidate_sessions(current_user)
+
         # Update Firebase password
         firebase_auth.update_user(
             current_user.firebase_uid,
             password=new_password
         )
 
-        # Revoke Firebase refresh tokens
-        firebase_auth.revoke_refresh_tokens(
-            current_user.firebase_uid
-        )
+        revoke_firebase_sessions(current_user)
 
     except requests.RequestException:
         # Avoid logging credential request details
@@ -780,7 +785,7 @@ def change_password():
         return redirect(url_for("auth.change_password"))
 
     except Exception:
-        current_app.logger.exception(
+        current_app.logger.warning(
             "Password change failed for user %s.",
             current_user.id
         )
@@ -793,6 +798,7 @@ def change_password():
 
     # End current Flask-Login session
     logout_user()
+    session.pop("session_version", None)
 
     # Flash success message
     flash(
@@ -824,6 +830,8 @@ def restore_user(user_id):
         return redirect(url_for("auth.deleted_users"))
 
     try:
+        invalidate_sessions(user)
+
         # Ensure Firebase account remains disabled
         firebase_auth.update_user(
             user.firebase_uid,
@@ -871,66 +879,78 @@ def deleted_users():
 
     return render_template(
         "pages/server/users/deleted.html",
-        users=users
+        users=users, to_ist=to_ist
     )
 
 
-# View and update own profile
+# View and update own display name
 @auth.route("/profile", methods=["GET", "POST"])
 @active_user_required
 def profile():
-    # Render profile page
     if request.method == "GET":
-        return render_template("pages/server/profile/index.html")
+        return render_template("pages/server/profile/index.html", to_ist=to_ist)
 
-    # Get updated profile details
     full_name = request.form.get("full_name", "").strip()
+    # Email changes require the dedicated password-confirmed route.
+    if "email" in request.form and request.form["email"].strip().lower() != current_user.email:
+        abort(403)
 
-    # Validate required fields
     if not full_name:
         flash("Full name is required.", "warning")
         return redirect(url_for("auth.profile"))
 
-    # Check if profile details have changed
     if full_name == current_user.full_name:
         flash("No changes were made.", "info")
         return redirect(url_for("auth.profile"))
 
     try:
-        # Update Firebase display name
-        firebase_auth.update_user(
-            current_user.firebase_uid,
-            display_name=full_name
-        )
-
-        # Update MongoDB profile
-        current_user.full_name = full_name
-        current_user.update()
-
-    except firebase_auth.UserNotFoundError:
-        flash(
-            "Your Firebase authentication account does not exist.",
-            "error"
-        )
-        return redirect(url_for("auth.profile"))
-
-    except ValueError:
-        flash("Invalid profile details.", "warning")
-        return redirect(url_for("auth.profile"))
-
+        update_identity(current_user, full_name=full_name)
     except Exception:
-        current_app.logger.exception(
-            "Profile update failed for user %s.",
-            current_user.id
-        )
-
-        flash(
-            "Unable to complete the profile update. Please try again.",
-            "error"
-        )
+        current_app.logger.warning("Profile update failed for account %s.", current_user.id)
+        flash("Unable to update your profile. Please try again or contact the administrator.", "error")
         return redirect(url_for("auth.profile"))
 
-    # Flash success message
     flash("Your profile has been updated successfully.", "success")
-
     return redirect(url_for("auth.profile"))
+
+
+# Operators may change their own sign-in email, after password confirmation.
+@auth.route("/profile/email", methods=["POST"])
+@active_user_required
+def change_email():
+    if not current_user.is_operator:
+        abort(403)
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("current_password", "")
+    if not valid_email(email) or not password:
+        flash("Enter a valid email address and your current password.", "warning")
+        return redirect(url_for("auth.profile"))
+    if email == current_user.email:
+        flash("This is already your sign-in email.", "info")
+        return redirect(url_for("auth.profile"))
+
+    try:
+        if not verify_current_password(current_user, password):
+            flash("Your current password is incorrect.", "error")
+            return redirect(url_for("auth.profile"))
+        existing = Users.get_by_email(email)
+        if existing and existing.id != current_user.id:
+            flash("This email address is already registered.", "warning")
+            return redirect(url_for("auth.profile"))
+        update_identity(current_user, email=email)
+    except (firebase_auth.EmailAlreadyExistsError, DuplicateKeyError):
+        flash("This email address is already registered.", "warning")
+        return redirect(url_for("auth.profile"))
+    except requests.RequestException:
+        current_app.logger.warning("Firebase password verification request failed.")
+        flash("Unable to verify your current password. Please try again.", "error")
+        return redirect(url_for("auth.profile"))
+    except Exception:
+        current_app.logger.warning("Email update failed for account %s.", current_user.id)
+        flash("Unable to complete the email change. If the account details differ, contact the administrator.", "error")
+        return redirect(url_for("auth.profile"))
+
+    logout_user()
+    session.pop("session_version", None)
+    flash("Email changed successfully. Please sign in again using your new email.", "success")
+    return redirect(url_for("auth.login"))

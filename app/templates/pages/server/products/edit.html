@@ -1,21 +1,13 @@
 {% extends 'layouts/server_base.html' %}
-
 {% block title %}Edit Product{% endblock %}
-
+{% block content_class %}products-page{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/server/products.css') }}">{% endblock %}
 {% block body %}
-
-<h1>Edit Product</h1>
-
-<p>Product Code: {{ product.product_code }}</p>
-
-<p>Product Slug: {{ product.product_slug }}</p>
-
-<a href="{{ url_for('products.index') }}">
-    Back to Products
-</a>
-
+<a class="product-back" href="{{ url_for('products.index') }}"><span aria-hidden="true">←</span> Products</a>
+<div class="page-heading product-heading">
+    <div><h1>Edit product</h1><p>{{ product.product_code }} · {{ product.name }}</p></div>
+    <div class="product-heading-actions"><a class="btn" href="{{ url_for('products.view', product_id=product.id) }}">View product</a></div>
+</div>
 {% include 'pages/server/products/_form.html' %}
-
-<script src="{{ url_for('static', filename='js/server/products.js') }}" defer></script>
-
 {% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/server/products.js') }}" defer></script>{% endblock %}

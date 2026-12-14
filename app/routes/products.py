@@ -8,15 +8,18 @@ from flask import (
     abort,
     current_app
 )
+
 from flask_login import current_user
+
 from ..models import Products, Categories
 from ..utils.cloudinary_utils import (
     upload_images,
     validate_image_files,
     cleanup_unused_images
 )
-from ..utils.decorators import admin_required, active_user_required
 
+from ..utils.decorators import admin_required, active_user_required
+from ..utils.audit_utils import get_audit_users, to_ist
 
 
 products = Blueprint("products", __name__)
@@ -53,10 +56,15 @@ def view(product_id):
         str(product.category_id)
     )
 
+    audit_users = get_audit_users(product.created_by, product.updated_by)
+
     return render_template(
         "pages/server/products/view.html",
         product=product,
-        category=category
+        category=category,
+        created_by_user=audit_users.get(str(product.created_by)),
+        updated_by_user=audit_users.get(str(product.updated_by)),
+        to_ist=to_ist
     )
 
 
@@ -413,7 +421,8 @@ def deleted():
 
     return render_template(
         "pages/server/products/deleted.html",
-        products=deleted_products
+        products=deleted_products,
+        to_ist=to_ist
     )
 
 
